@@ -2,6 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
+import '@fontsource/silkscreen/400.css';
+import '@fontsource/silkscreen/700.css';
 import { App } from './App';
 import { Setup } from './Setup';
 import { LogWindow } from './LogWindow';

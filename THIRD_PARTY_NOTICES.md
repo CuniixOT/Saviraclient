@@ -41,6 +41,12 @@ Savira ist nicht mit NoRiskClient, Mojang oder Microsoft verbunden.
 - Lizenz: **SIL Open Font License 1.1**, siehe `licenses/OFL-JetBrainsMono.txt`
 - Unverändert übernommen; Beschriftungen in Großbuchstaben im Launcher und im Spiel.
 
+### Silkscreen (Launcher: `@fontsource/silkscreen`)
+
+- Schrift „Silkscreen“ von The Silkscreen Project Authors, https://github.com/googlefonts/silkscreen
+- Lizenz: **SIL Open Font License 1.1**, siehe `licenses/OFL-Silkscreen.txt`
+- Unverändert übernommen; Pixel-Schrift auf der Startseite (Spielen-Knopf, Einlade-Banner).
+
 ### Phosphor Icons (`client-mod/src/main/resources/assets/savira/font/phosphor.ttf`, `phosphor_fill.ttf`)
 
 - Icon-Schriften „Phosphor“ und „Phosphor Fill“ aus `@phosphor-icons/web` 2.1.1, https://github.com/phosphor-icons/web

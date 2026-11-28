@@ -1,7 +1,7 @@
 # Release-Notizen
 
-Jede Zeile, die mit "- Neu: Cosmetics-Tab in der Garderobe mit Kategorien und frei drehbarer 3D-Vorschau deines Skins
-- Cosmetics wie Hüte, Rucksäcke, Flügel und Pets sind schon zu sehen und kommen mit dem nächsten Update
-- Neu: Klick-Sound beim Kisten-Öffnen, der mit der Walze langsamer wird
-- Neu: Gewinn-Sound, wenn die Walze stehen bleibt
-- Season Pass im neuen Design und Kisten-Tab mit Inventar
+Jede Zeile, die mit "- Neu: Spielseite mit Pixel-Bühne, wählbar Tag, Abend oder Nacht, die sich leicht mit der Maus bewegt
+- Neue Start-Konsole mit Profil-Auswahl, großem Spielen-Knopf und Quick Play direkt darunter
+- Neuigkeiten und Savira-Patchnotes jetzt rechts auf der Startseite
+- Der ganze Launcher hat kantigere Ecken im neuen Stil
+- Freundesliste und Einladungen sind schon angekündigt und kommen mit dem Savira-Server

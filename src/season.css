@@ -1,7 +1,7 @@
 /* Season Pass page, quest rows and the compact pieces on the start page. */
-.quest { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; background: rgb(255 255 255 / .03); }
+.quest { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 8px; background: rgb(255 255 255 / .03); }
 .quest.claimable { background: rgb(212 244 92 / .06); }
-.quest-icon { width: 34px; height: 34px; flex-shrink: 0; border-radius: 11px; background: rgb(255 255 255 / .06); color: #c9cbd0; display: grid; place-items: center; }
+.quest-icon { width: 34px; height: 34px; flex-shrink: 0; border-radius: 5px; background: rgb(255 255 255 / .06); color: #c9cbd0; display: grid; place-items: center; }
 .quest.done .quest-icon { background: rgb(212 244 92 / .14); color: var(--lime); }
 .quest-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
 .quest-copy b { font-size: 13px; font-weight: 600; }
@@ -24,17 +24,17 @@
 .xp-bar p em { font-style: normal; color: var(--text-3); }
 
 .tier-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.tier-mini { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 14px; background: rgb(255 255 255 / .03); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
+.tier-mini { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 6px; background: rgb(255 255 255 / .03); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
 .tier-mini small { font-size: 8px; color: var(--text-3); }
-.tier-mini > span { width: 34px; height: 34px; border-radius: 11px; background: rgb(255 255 255 / .06); color: var(--text-4); display: grid; place-items: center; }
+.tier-mini > span { width: 34px; height: 34px; border-radius: 5px; background: rgb(255 255 255 / .06); color: var(--text-4); display: grid; place-items: center; }
 .tier-mini.done > span { color: var(--lime); }
 .tier-mini.ready, .tier-mini.current { background: rgb(242 169 59 / .1); box-shadow: inset 0 0 0 1px rgb(242 169 59 / .5); }
 .tier-mini.ready > span, .tier-mini.current > span { color: var(--amber); }
 .tier-mini em { font-style: normal; font-size: 10px; color: #c9cbd0; text-align: center; line-height: 1.2; }
 .tier-flag { position: absolute; right: 6px; top: 6px; color: var(--text-4); }
 .tier-flag.ok { color: var(--lime); }
-.reward-ready { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: rgb(242 169 59 / .08); box-shadow: inset 0 0 0 1px rgb(242 169 59 / .25); }
-.reward-gift { width: 34px; height: 34px; border-radius: 11px; background: var(--amber); color: var(--on-amber); display: grid; place-items: center; }
+.reward-ready { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; background: rgb(242 169 59 / .08); box-shadow: inset 0 0 0 1px rgb(242 169 59 / .25); }
+.reward-gift { width: 34px; height: 34px; border-radius: 5px; background: var(--amber); color: var(--on-amber); display: grid; place-items: center; }
 .reward-ready > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .reward-ready b { font-size: 13px; }
 .reward-ready small { font-size: 11px; color: var(--text-3); }
@@ -65,7 +65,7 @@
 .sp-premium { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border-radius: var(--pill); background: var(--amber); color: var(--on-amber); font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px rgb(242 169 59 / .3); }
 .sp-premium:disabled { opacity: .6; cursor: default; }
 
-.sp-quests { border-radius: 20px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.sp-quests { border-radius: 10px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
 .sp-quests-head { display: flex; align-items: center; gap: 12px; }
 .sp-tabs { display: flex; padding: 3px; border-radius: var(--pill); background: rgb(255 255 255 / .06); margin-right: auto; }
 .sp-tabs button { height: 28px; padding: 0 12px; border-radius: var(--pill); font-size: 12px; color: #a9acb3; transition: color .15s, background .15s; }
@@ -75,7 +75,7 @@
 .sp-boost { font-size: 8px; color: var(--lime); padding: 4px 8px; border-radius: var(--pill); background: rgb(212 244 92 / .1); }
 .sp-reset { display: flex; align-items: center; gap: 6px; font-size: 8px; color: var(--text-3); }
 .sp-quest-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.sp-quest { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px; border-radius: 13px; background: rgb(255 255 255 / .03); }
+.sp-quest { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px; border-radius: 6px; background: rgb(255 255 255 / .03); }
 .sp-quest.claimable { background: rgb(212 244 92 / .08); }
 .sp-quest-icon { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; background: rgb(255 255 255 / .06); color: #c9cbd0; display: grid; place-items: center; }
 .sp-quest.done .sp-quest-icon { background: rgb(212 244 92 / .14); color: var(--lime); }
@@ -107,7 +107,7 @@
 .sp-arrow:disabled { opacity: .35; cursor: default; }
 .sp-cols { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .sp-col { display: flex; flex-direction: column; gap: 8px; }
-.sp-reward { position: relative; height: 158px; border-radius: 18px; background: rgb(22 23 27 / .82); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 10px 6px; color: var(--text); transition: transform .15s, box-shadow .15s; }
+.sp-reward { position: relative; height: 158px; border-radius: 8px; background: rgb(22 23 27 / .82); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 10px 6px; color: var(--text); transition: transform .15s, box-shadow .15s; }
 .sp-reward:hover { transform: translateY(-3px); }
 .sp-reward.premium { background: rgb(242 169 59 / .04); }
 .sp-reward.free.ready { background: rgb(212 244 92 / .08); box-shadow: inset 0 0 0 1.5px var(--lime), 0 0 24px rgb(212 244 92 / .2); }
@@ -123,7 +123,7 @@
 .sp-reward-lock { position: absolute; right: 8px; top: 8px; color: var(--text-4); }
 .sp-reward-ready { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); font-size: 8px; font-weight: 700; padding: 3px 8px; border-radius: var(--pill); background: var(--lime); color: #141519; white-space: nowrap; }
 .sp-reward.premium .sp-reward-ready { background: var(--amber); }
-.sp-level { position: relative; height: 26px; border-radius: 8px; overflow: hidden; background: rgb(255 255 255 / .07); }
+.sp-level { position: relative; height: 26px; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / .07); }
 .sp-level i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--amber), #ffd27a); transition: width .5s; }
 .sp-level span { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: #c9cbd0; }
 .sp-level.reached span { color: #1d1205; }
@@ -135,14 +135,14 @@
 .sp-claim-all:disabled { cursor: default; }
 .sp-claim-row > span { font-size: 12px; color: var(--text-3); }
 
-.sp-preview { position: relative; border-radius: 26px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: hidden; }
+.sp-preview { position: relative; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: hidden; }
 .sp-level-card { display: flex; align-items: center; gap: 14px; }
 .sp-ring { width: 58px; height: 58px; flex-shrink: 0; border-radius: 50%; background: conic-gradient(var(--amber) var(--deg), rgb(255 255 255 / .08) 0); display: grid; place-items: center; }
 .sp-ring span { width: 48px; height: 48px; border-radius: 50%; background: #141519; display: grid; place-items: center; font-size: 20px; font-weight: 700; }
 .sp-level-card > span { flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .sp-level-card b { font-size: 14px; font-weight: 600; }
 .sp-level-card small { font-size: 8px; color: var(--text-3); }
-.sp-stage { position: relative; height: 250px; flex-shrink: 0; border-radius: 20px; overflow: hidden; background: radial-gradient(circle at 50% 45%, var(--glow), rgb(20 21 25 / 0) 62%), #121318; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07); display: flex; align-items: center; justify-content: center; }
+.sp-stage { position: relative; height: 250px; flex-shrink: 0; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 45%, var(--glow), rgb(20 21 25 / 0) 62%), #121318; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07); display: flex; align-items: center; justify-content: center; }
 .sp-dots, .cs-dots { position: absolute; inset: 0; opacity: .7; background-image: radial-gradient(rgb(255 255 255 / .22) 1.3px, transparent 1.7px); background-size: 13px 13px; -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 70%, #000 25%, transparent 75%); mask-image: radial-gradient(ellipse 50% 60% at 50% 70%, #000 25%, transparent 75%); }
 .sp-ring-dash { position: absolute; left: 50%; top: 50%; width: 190px; height: 190px; margin: -95px 0 0 -95px; border-radius: 50%; border: 1.5px dashed; animation: spin 30s linear infinite; }
 .sp-rarity { position: absolute; left: 12px; top: 12px; font-size: 8px; font-weight: 700; padding: 5px 9px; border-radius: var(--pill); }
@@ -162,9 +162,9 @@
 .sp-spacer { flex: 1; }
 .sp-highlights { display: flex; flex-direction: column; gap: 6px; }
 .sp-highlights > small { font-size: 8px; color: var(--text-3); padding: 0 2px; }
-.sp-highlight { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px 0 8px; border-radius: 14px; background: rgb(255 255 255 / .04); color: var(--text); text-align: left; transition: background .15s; }
+.sp-highlight { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px 0 8px; border-radius: 6px; background: rgb(255 255 255 / .04); color: var(--text); text-align: left; transition: background .15s; }
 .sp-highlight:hover { background: rgb(32 33 39 / .92); }
-.sp-highlight-art { width: 38px; height: 38px; border-radius: 11px; background: #141315; display: grid; place-items: center; }
+.sp-highlight-art { width: 38px; height: 38px; border-radius: 5px; background: #141315; display: grid; place-items: center; }
 .sp-highlight > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .sp-highlight b { font-size: 13px; font-weight: 600; }
 .sp-highlight small { font-size: 8px; color: var(--text-3); }

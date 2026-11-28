@@ -53,7 +53,7 @@ try {
   await page.keyboard.press('Escape');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('update-status', { state: 'none', version: null, notes: [], date: null, size: 0, progress: 0, error: '', checkedAt: null }));
   // Daily Quests and Season Pass: panels on the start page, the full page in the navigation.
-  await page.getByRole('button', { name: 'Daily Quests' }).click();
+  await page.getByRole('button', { name: 'Daily Quests', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Daily Quests' })).toContainText('30 Minuten spielen');
   await shot('home-daily');
   await page.getByRole('button', { name: 'Season Pass', exact: true }).last().click();
@@ -358,7 +358,7 @@ try {
   await radius.focus();
   await page.keyboard.press('End');
   await expect(page.locator('output[for="radius"]')).toHaveText('20 px');
-  await expect.poll(async () => Math.round(parseFloat(await cornerOf('.panel')))).toBe(37);
+  await expect.poll(async () => Math.round(parseFloat(await cornerOf('.panel')))).toBe(17);
   await expect(page.locator('.toast')).toContainText('Eckenradius: 20 px.');
   await page.waitForTimeout(400);
   await shot('radius-20');
@@ -369,7 +369,7 @@ try {
   await shot('radius-0');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
-  await expect.poll(async () => Math.round(parseFloat(await cornerOf('.panel')))).toBe(4);
+  await expect.poll(async () => Math.round(parseFloat(await cornerOf('.panel')))).toBe(2);
   // New background effects; the skin animation is switched on the start page.
   await page.getByRole('tab', { name: 'hintergrund' }).click();
   await expect(page.getByRole('radio', { name: /Waben/ })).toBeVisible();
@@ -397,7 +397,7 @@ try {
   await page.getByRole('button', { name: 'Über Savira' }).click();
   await expect(page.getByRole('heading', { name: 'über savira' })).toBeVisible();
   // Savira Coins: chip left of the account, card with balance and the coming shop.
-  await page.getByRole('button', { name: 'Savira Coins: 1.750' }).click();
+  await page.getByRole('button', { name: /^Savira Coins: / }).click();
   await expect(page.getByRole('dialog', { name: 'Savira Coins' })).toContainText('Cosmetics');
   await shot('coins');
   await page.keyboard.press('Escape');

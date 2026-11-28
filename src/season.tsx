@@ -80,7 +80,7 @@ export function ItemArt({ icon, size = 52, tint = '#f2a93b', soft = 'rgba(242,16
     return <img className={`item-art ${className || ''}`} src={src} alt="" draggable={false} style={{ width: cape ? Math.round(size * 0.66) : size, height: cape ? Math.round(size * 1.08) : size }} />;
   }
   const box = Math.round(size * 1.08);
-  return <span className={`item-tile ${className || ''}`} style={{ width: box, height: box, borderRadius: Math.round(box * 0.28), background: soft, color: tint }}>
+  return <span className={`item-tile ${className || ''}`} style={{ width: box, height: box, borderRadius: Math.max(4, Math.round(box * 0.1)), background: soft, color: tint }}>
     <svg width={Math.round(box * 0.54)} height={Math.round(box * 0.54)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[icon] || PATHS.particles} /></svg>
   </span>;
 }
