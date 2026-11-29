@@ -140,5 +140,11 @@ contextBridge.exposeInMainWorld('savira', {
       ipcRenderer.on('season', listener);
       return () => ipcRenderer.removeListener('season', listener);
     }
+  },
+  friends: {
+    list: () => ipcRenderer.invoke('friends-list'),
+    request: (name) => ipcRenderer.invoke('friends-request', name),
+    accept: (uuid) => ipcRenderer.invoke('friends-accept', uuid),
+    remove: (uuid) => ipcRenderer.invoke('friends-remove', uuid)
   }
 });

@@ -2,9 +2,11 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-// Season Pass, quests, inventory and cases, kept locally until the Savira server exists. Progress
-// comes from what the launcher itself sees: time in game, game starts and servers joined through
-// the launcher. Quest XP levels the pass up; each level has a free reward and a premium one.
+// Season Pass, quests, inventory and cases. The Savira server runs this logic against PostgreSQL
+// (server/src/season.js); the launcher uses it only for the empty view shown while the server is
+// unreachable. Progress comes from what the launcher sees: time in game, game starts and servers
+// joined through the launcher. Quest XP levels the pass up; each level has a free reward and a
+// premium one.
 const SEASON = { id: 1, name: 'Season 1', start: '2026-11-01', end: '2027-01-31' };
 const XP_PER_LEVEL = 300;
 const LEVELS = 12;
@@ -93,13 +95,20 @@ const count = value => Math.max(0, Math.floor(Number(value) || 0));
 // New players get one Starter Case to try the case opening.
 const freshInventory = () => ({ gems: 0, keys: 0, boostUntil: 0, cases: { savira: 0, legend: 0, starter: 1 }, cosmetics: [] });
 
-function createSeason({ file, now = () => new Date(), random = () => crypto.randomInt(0, 1_000_000) / 1_000_000 }) {
-  let data = { season: SEASON.id, xp: 0, coins: 0, claimedTiers: [], day: null, week: null, daily: empty(), weekly: empty(), claimed: [], inventory: freshInventory() };
-  async function persist() {
+// storage: { read() → saved state or null, write(state) }. With file, a JSON file on disk.
+const fileStorage = file => ({
+  async read() { try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch { return null; } },
+  async write(state) {
     await fs.mkdir(path.dirname(file), { recursive: true });
-    await fs.writeFile(file + '.tmp', JSON.stringify(data, null, 2));
+    await fs.writeFile(file + '.tmp', JSON.stringify(state, null, 2));
     await fs.rename(file + '.tmp', file);
-  }
+  },
+});
+const memoryStorage = () => ({ read: async () => null, write: async () => {} });
+
+function createSeason({ file, storage = file ? fileStorage(file) : memoryStorage(), now = () => new Date(), random = () => crypto.randomInt(0, 1_000_000) / 1_000_000 }) {
+  let data = { season: SEASON.id, xp: 0, coins: 0, claimedTiers: [], day: null, week: null, daily: empty(), weekly: empty(), claimed: [], inventory: freshInventory() };
+  const persist = () => storage.write(data);
   // A new day or week starts its quests from zero; claimed quests of the old period are forgotten.
   function roll() {
     const today = now(), day = dayKey(today), week = weekKey(today);
@@ -179,7 +188,7 @@ function createSeason({ file, now = () => new Date(), random = () => crypto.rand
   return {
     async load() {
       try {
-        const raw = JSON.parse(await fs.readFile(file, 'utf8'));
+        const raw = await storage.read();
         if (raw?.season === SEASON.id) {
           const bucket = b => ({ minutes: Number(b?.minutes) || 0, starts: count(b?.starts), servers: count(b?.servers), distinct: Array.isArray(b?.distinct) ? b.distinct.filter(s => typeof s === 'string').slice(0, 50) : [], days: Array.isArray(b?.days) ? b.days.filter(s => typeof s === 'string').slice(0, 8) : [] });
           const inv = raw.inventory || {}, fresh = freshInventory();

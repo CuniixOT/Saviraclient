@@ -98,6 +98,7 @@ interface Bridge {
   debug?: DebugBridge;
   season?: SeasonBridge;
   news?: NewsBridge;
+  friends?: FriendsBridge;
 }
 export type NewsSource = 'client' | 'minecraft' | 'mojang';
 export type NewsBlock = { kind: 'heading' | 'text' | 'item'; text: string };
@@ -120,6 +121,8 @@ export type Season = {
   xp: number; level: number; maxLevel: number; xpPerLevel: number; levelXp: number; coins: number; premium: boolean;
   tiers: SeasonTier[]; daily: Quest[]; weekly: Quest[]; dailyResetAt: number; weeklyResetAt: number;
   inventory: Inventory; cases: CaseDef[]; buyAmounts: number[];
+  /** The Savira server was not reachable; the numbers are the last known ones (or empty). */
+  offline?: boolean;
 };
 export type CaseWin = { view: Season; item: Omit<CaseItem, 'chance'>; duplicate: boolean; refund: number; used: 'case' | 'key' };
 interface SeasonBridge {
@@ -130,6 +133,15 @@ interface SeasonBridge {
   buyCase(id: string, amount: number): Promise<Result<{ view: Season; bought: number }>>;
   openCase(id: string): Promise<Result<CaseWin>>;
   onChange(callback: (season: Season) => void): () => void;
+}
+export type Friend = { uuid: string; name: string; online: boolean; status: 'launcher' | 'game' | 'offline'; server: string | null; lastSeen: number | null };
+export type FriendRequest = { uuid: string; name: string };
+export type Friends = { friends: Friend[]; incoming: FriendRequest[]; outgoing: FriendRequest[] };
+interface FriendsBridge {
+  list(): Promise<Result<Friends>>;
+  request(name: string): Promise<Result<Friends>>;
+  accept(uuid: string): Promise<Result<Friends>>;
+  remove(uuid: string): Promise<Result<Friends>>;
 }
 export type SkinVariant = 'classic' | 'slim';
 /** source "skinmc:<id>": taken from the SkinMC gallery. */
@@ -317,4 +329,5 @@ export const profilesApi: ProfilesBridge = window.savira?.profiles ?? {
 };
 
 export const seasonApi: SeasonBridge = window.savira?.season ?? { state: unavailable, claimQuest: unavailable, claimTier: unavailable, claimAll: unavailable, buyCase: unavailable, openCase: unavailable, onChange: () => () => {} };
+export const friendsApi: FriendsBridge = window.savira?.friends ?? { list: unavailable, request: unavailable, accept: unavailable, remove: unavailable };
 export const newsApi: NewsBridge = window.savira?.news ?? { feed: unavailable, patch: unavailable };

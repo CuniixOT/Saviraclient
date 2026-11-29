@@ -1,6 +1,7 @@
 import { ArrowClockwise, ArrowUpRight, CaretLeft, CaretRight, CaretUp, Check, ClipboardText, Copy, FolderOpen, Moon, Play, Stack, Sun, SunHorizon, Ticket, Warning } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import { SkinStage } from './SkinStage';
+import { FriendsCard } from './FriendsCard';
 import { newsApi, profilesApi, unwrap, type ChangelogEntry, type ServerStatus, type State } from './api';
 import { news as bundledNews } from './news';
 import { loaderLabel, ProfileIcon } from './profileUi';
@@ -219,10 +220,7 @@ export function LauncherHome({ state, pending, locked, season: seasonState, onLa
     </section>
 
     <aside className="hs-side">
-      <section className="hs-card hs-friends glass" aria-label="Freunde">
-        <header><span><b>Freunde</b><small className="mono">Bald</small></span></header>
-        <p>Die Freundesliste kommt mit dem Savira-Server. Dann siehst du hier, wer online ist, und kannst direkt beitreten.</p>
-      </section>
+      <FriendsCard signedIn={Boolean(state.account)} onNotice={onNotice} />
 
       <section className="hs-card hs-news glass" aria-label="Neuigkeiten" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
         <header>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, Check, CheckCircle, CornersOut, GearSix, Gift, Info, Lightning, Minus, Plus, ShieldCheck, Ticket, Trash, Trophy, WindowsLogo, X } from '@phosphor-icons/react';
 import { ContentBrowser } from './ContentBrowser';
-import { api, capesApi, isDesktop, profilesApi, unwrap, type Accounts, type Settings, type State } from './api';
+import { api, capesApi, isDesktop, profilesApi, unwrap, type Accounts, type Settings, type State, seasonApi } from './api';
 import { Background } from './Background';
 import { LAST_SERVER_KEY, LauncherHome } from './LauncherHome';
 import { ProfilesPage } from './ProfilesPage';
@@ -229,6 +229,10 @@ export function App() {
           onSaveSettings={async (next, message) => save(next, message)} onSettings={(settings, message) => { setState(s => s ? { ...s, settings } : s); setNotice(message); }} />}
         {page === 'servers' && <ServersPage settings={state.settings} locked={locked} onNotice={setNotice} onError={setError} onPlay={playOn} />}
         {page === 'wardrobe' && <WardrobePage state={state} locked={locked} onNotice={setNotice} onError={setError} onApplied={({ account, accounts }) => applyAccounts({ account, accounts })} onCapeChange={refreshCape} season={season} />}
+        {(page === 'season' || page === 'cases') && seasonState.season?.offline && <div className="server-offline" role="status">
+          {state.account ? 'Der Savira-Server ist gerade nicht erreichbar. Coins, Kisten und Season-Fortschritt werden angezeigt, sobald er wieder da ist.' : 'Melde dich mit Microsoft an, um Season Pass, Coins und Kisten zu nutzen.'}
+          <button onClick={() => unwrap(seasonApi.state()).then(seasonState.setSeason).catch(() => {})}>Erneut versuchen</button>
+        </div>}
         {page === 'season' && <SeasonPage season={seasonState} />}
         {page === 'cases' && <CasesPage season={seasonState} onError={setError} />}
         {page === 'news' && <NewsPage onHome={() => go('home')} onError={setError} />}

@@ -19,7 +19,7 @@ const { normalizeSkinUrl, validSkinPng } = require('./skin.cjs');
 const { createSkinLibrary, assertSkin } = require('./skins.cjs');
 const skinMc = require('./skinmc.cjs').createSkinMc();
 const defaultMods = require('./defaultmods.cjs');
-const { createSeason } = require('./season.cjs');
+const { createBackend, createRemoteSeason } = require('./backend.cjs');
 const newsFeed = require('./newsfeed.cjs').createNewsFeed({ log });
 const { createCapeLibrary } = require('./capes.cjs');
 const { createPanoramaStore } = require('./panoramas.cjs');
@@ -48,12 +48,25 @@ if (process.platform === 'win32') app.setAppUserModelId('gg.savira.launcher');
 // relaunch, so a test launcher never collides with a real Savira running on the same machine.
 if (process.env.SAVIRA_TEST_USER_DATA) app.setPath('userData', path.resolve(process.env.SAVIRA_TEST_USER_DATA));
 let win, logWin = null, settings = structuredClone(defaults), account = null, accounts = [], busy = false, loggingIn = false;
-let store = null, presence = null, wardrobe = null, capes = null, panoramas = null, season = null, page = 'home';
+let store = null, presence = null, wardrobe = null, capes = null, panoramas = null, season = null, backend = null, page = 'home';
+// Server the running game was started onto, for the friends list.
+let gameServer = null;
 // Quest progress and level changes go straight to the open launcher.
 async function seasonChanged(work) {
   if (!season) return;
   try { await work(); if (win && !win.isDestroyed()) win.webContents.send('season', season.view()); }
   catch (error) { log.warn('Season-Fortschritt konnte nicht gespeichert werden', error); }
+}
+// Fresh season from the server for the open launcher (after sign-in or an account switch).
+async function refreshSeason() {
+  if (!season) return;
+  const view = await season.state();
+  if (win && !win.isDestroyed()) win.webContents.send('season', view);
+}
+// Online status for friends: every minute while the launcher runs.
+async function heartbeat() {
+  if (!backend || !store?.active()) return;
+  try { await backend.call('POST', '/v1/presence', busy ? { status: 'game', server: gameServer } : { status: 'launcher' }); } catch { /* Offline: friends see us offline. */ }
 }
 const launcherStarted = Date.now();
 // The running (or last) Minecraft process and its log buffer for the log window.
@@ -126,7 +139,7 @@ async function refreshAccounts() {
 }
 // interactive: Microsoft window, adds or refreshes an account and makes it active.
 // Otherwise the active account's saved token is renewed (or the given legacy token).
-async function authenticate(interactive, legacyToken) {
+async function authenticate(interactive, legacyToken, { savira = true } = {}) {
   if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows-Anmeldedatenschutz ist nicht verfügbar.');
   const auth = new Auth('select_account');
   const saved = interactive || legacyToken ? null : store.active();
@@ -142,6 +155,7 @@ async function authenticate(interactive, legacyToken) {
   void vanillaCapes(mc.profile).then(result => rememberVanillaCape(uuid, result.capes)).catch(() => { /* Cape stays as it was. */ });
   await refreshAccounts();
   log.info(`Angemeldet als ${account.name}${interactive ? ' (Microsoft-Fenster)' : ' (gespeicherte Sitzung)'}`);
+  if (savira && backend) void backend.adopt(mc).then(() => { void refreshSeason(); void heartbeat(); }).catch(error => log.warn('Savira-Server: Anmeldung fehlgeschlagen', error));
   return mc;
 }
 // Coins and unopened cases for the in-game main menu (its coin chip and the dot on Kisten).
@@ -529,6 +543,7 @@ async function launch(quickPlay = null) {
       busy = false; gameChild = null;
       const played = session ? Math.max(0, Math.round((Date.now() - session.snapshot().startedAt) / 1000)) : 0;
       void seasonChanged(() => season.recordPlay(played / 60));
+      gameServer = null; void heartbeat();
       void storeSettings({ ...settings, profiles: settings.profiles.map(item => item.id === profile.id ? { ...item, playTime: (item.playTime || 0) + played } : item) }).catch(() => {});
       if (profile.savira) void syncHudFromGame(gameRoot);
       session?.end();
@@ -553,6 +568,7 @@ async function launch(quickPlay = null) {
     log.info(`Minecraft läuft (PID ${child.pid})`);
     await markPlayed(profile.id);
     void seasonChanged(() => season.recordStart(quickPlay?.server || null));
+    gameServer = quickPlay?.server || null; void heartbeat();
     if (busy) {
       publish({ phase: 'running', message: 'Minecraft läuft. Viel Spaß mit Savira.', progress: 100 });
       if (settings.hideOnLaunch) win?.hide();
@@ -670,12 +686,14 @@ else {
       if (busy || loggingIn) throw new Error('Konten können nach dem Beenden von Minecraft gewechselt werden.');
       const entry = await store.setActive(uuid);
       log.info(`Konto gewechselt zu ${entry.name}`);
+      void refreshSeason(); void heartbeat();
       return refreshAccounts();
     });
     handle('logout', async uuid => {
       if (busy || loggingIn) throw new Error('Ein Vorgang läuft bereits.');
       const target = uuid === undefined ? store.active()?.uuid : uuid;
-      if (target) await store.remove(target);
+      if (target) { await backend?.forget(target); await store.remove(target); }
+      void refreshSeason();
       return refreshAccounts();
     });
     // Wardrobe: saved skins, adding from file, name, UUID or link, and wearing one.
@@ -683,12 +701,17 @@ else {
     handle('news-feed', () => newsFeed.all());
     handle('news-patch', bodyPath => newsFeed.patch(bodyPath));
     // Season Pass and quests.
-    handle('season-state', async () => season.view());
+    handle('season-state', () => season.state());
     handle('season-claim-quest', id => season.claimQuest(id));
     handle('season-claim-tier', level => season.claimTier(level));
     handle('season-claim-all', () => season.claimAll());
     handle('cases-buy', (id, amount) => season.buyCase(id, amount));
     handle('cases-open', id => season.openCase(id));
+    // Friends on the Savira server.
+    handle('friends-list', () => backend.call('GET', '/v1/friends'));
+    handle('friends-request', name => backend.call('POST', '/v1/friends/request', { name: String(name ?? '').trim() }));
+    handle('friends-accept', uuid => backend.call('POST', '/v1/friends/accept', { uuid }));
+    handle('friends-remove', uuid => backend.call('POST', '/v1/friends/remove', { uuid }));
     handle('skins-list', wardrobeState);
     handle('skins-fetch', resolveSkin);
     handle('skins-save', async input => {
@@ -934,9 +957,15 @@ else {
     await capes.load();
     wardrobe = createSkinLibrary({ dir: path.join(root(), 'wardrobe') });
     await wardrobe.load();
-    season = createSeason({ file: path.join(root(), 'season.json') });
-    await season.load();
     store = createAccountStore({ dir: root(), encrypt: text => safeStorage.encryptString(text), decrypt: bytes => safeStorage.decryptString(bytes) });
+    // Season, coins, cases and friends live on the Savira server. The old local season.json of
+    // earlier versions stays on disk unused.
+    const activeUuid = () => store.active()?.uuid || null;
+    backend = createBackend({
+      activeUuid, // The desktop smoke test's fake accounts must not reach Microsoft.
+      signIn: () => process.argv.includes('--smoke-test') ? Promise.reject(new Error('Im Test ohne Savira-Server.')) : authenticate(false, undefined, { savira: false }), log: message => log.info(message) });
+    season = createRemoteSeason({ backend, activeUuid });
+    setInterval(() => { void heartbeat(); }, 60_000);
     presence = createPresence({ clientId: discordClientId, log: message => log.info(message) });
     presence.setEnabled(settings.discordPresence);
     updatePresence();
