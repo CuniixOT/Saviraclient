@@ -124,6 +124,8 @@ public final class HudConfig {
     public String discordUrl = "";
     /** Launcher version for the main menu footer; the jar keeps its own fixed version. */
     public String launcherVersion = "";
+    /** Savira Coins and unopened cases (with keys) from the launcher, for the main menu. */
+    public int coins, caseCount;
     public Map<String, Placement> layout = new HashMap<>();
     /** Per-module look: background style, colours, corners and text template. */
     public Map<String, Style> styles = new HashMap<>();
@@ -173,6 +175,7 @@ public final class HudConfig {
                 if (config != null) {
                     if (config.scale != .75f && config.scale != 1f && config.scale != 1.25f && config.scale != 1.5f) config.scale = 1f;
                     config.accent &= 0xFFFFFF;
+                    config.coins = Math.max(0, config.coins); config.caseCount = Math.max(0, config.caseCount);
                     return config;
                 }
             } catch (IOException | RuntimeException e) {

@@ -76,7 +76,7 @@ public final class MenuSmokeTest implements ClientModInitializer {
                         int shown = title.newsIndex();
                         screen = title; title.click("Nächste Neuigkeit");
                         check(title.newsIndex() == (shown + 1) % 4, "News arrow did not turn the page");
-                        check(title.has("Einzelspieler") && title.has("Mehrspieler") && title.has("Minecraft Realms") && title.has("Mods") && title.has("Optionen") && title.has("Beitreten: Hypixel") && title.has("Spiel beenden") && title.has("Freunde") && title.has("Sprache"), "Main menu buttons missing");
+                        check(title.has("Einzelspieler") && title.has("Mehrspieler") && title.has("Minecraft Realms") && title.has("Screenshots") && title.has("Discord") && title.has("Kisten") && title.has("Mods") && title.has("Optionen") && title.has("Spiel beenden") && title.has("Freunde") && title.has("Sprache"), "Main menu buttons missing");
                         LoggerFactory.getLogger("SaviraUITest").info("Schnell beitreten: " + title.serverStatus());
                     }
                     case 1 -> {

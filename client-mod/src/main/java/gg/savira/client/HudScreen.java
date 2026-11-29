@@ -93,6 +93,8 @@ public final class HudScreen extends Screen {
     private float initialSize;
 
     public HudScreen() { super(Text.literal("Savira · Mod-Menü")); }
+    /** The menu opened on its Cosmetics page (the main menu's Garderobe button). */
+    public static HudScreen cosmetics() { HudScreen s = new HudScreen(); s.page = Page.COSMETICS; return s; }
 
     /** Gui units per design pixel for a screen of this size. */
     public static float unitFor(int width, int height) { return Math.max(.2f, Math.min(height / 1000f, width / 1440f)); }

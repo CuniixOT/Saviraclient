@@ -4,7 +4,7 @@ import accounts from './assets/news/accounts.jpg';
 import modmenu from './assets/news/modmenu.jpg';
 
 // Savira's news bundled with the launcher: shown when the live feed is not reachable. The in-game
-// main menu's news pill shows the same titles.
+// main menu's news card shows the same entries and pictures (client-mod textures/gui/news).
 export type NewsItem = { kicker: string; date: string; title: string; body: string; image?: string };
 export const news: NewsItem[] = [
   { kicker: 'Garderobe', date: '12. Okt', title: 'Skins und Capes im Launcher.', body: 'Skins verwalten, Vanilla-Capes wechseln und eigene Capes im Spiel tragen.', image: wardrobe },

@@ -144,6 +144,13 @@ async function authenticate(interactive, legacyToken) {
   log.info(`Angemeldet als ${account.name}${interactive ? ' (Microsoft-Fenster)' : ' (gespeicherte Sitzung)'}`);
   return mc;
 }
+// Coins and unopened cases for the in-game main menu (its coin chip and the dot on Kisten).
+function walletForGame() {
+  if (!season) return { coins: 0, caseCount: 0 };
+  const view = season.view(), inv = view.inventory || {};
+  const cases = Object.values(inv.cases || {}).reduce((sum, n) => sum + (Number.isInteger(n) ? n : 0), 0);
+  return { coins: view.coins, caseCount: cases + (Number.isInteger(inv.keys) ? inv.keys : 0) };
+}
 const pageLabels = { home: 'Startseite', profiles: 'Profile', mods: 'Mods', servers: 'Server', skins: 'Skins', capes: 'Capes', wardrobe: 'Garderobe', news: 'Neuigkeiten', season: 'Season Pass', cases: 'Kisten', settings: 'Einstellungen', about: 'Über Savira' };
 // Skin sources for the wardrobe: a Minecraft name or UUID (via Mojang) or a direct https image link.
 async function download(url, limit = 1_000_000) {
@@ -358,7 +365,7 @@ async function prepareSavira(gameRoot, minecraftVersion) {
   let inGame = {};
   try { inGame = JSON.parse(await fs.readFile(hudPath, 'utf8')) || {}; } catch { /* First launch or invalid config. */ }
   // Layout and snapping belong to the in-game editor, while launcher toggles stay authoritative.
-  await atomicWrite(hudPath, JSON.stringify({ ...settings.hud, accent: accentRgb(settings.accent), discordUrl: discordUrl(), launcherVersion: app.getVersion(), customTitleScreen: inGame.customTitleScreen !== false, customCape, panoramaDir: panoramas ? panoramas.dir : '', menuBackground: typeof inGame.menuBackground === 'string' && /^[a-z]{1,16}$/.test(inGame.menuBackground) ? inGame.menuBackground : 'current', layout: inGame.layout || {}, styles: inGame.styles || {}, icon: inGame.icon !== false, iconType: ['default', 'beta', 'creator'].includes(inGame.iconType) ? inGame.iconType : 'default', iconNametag: inGame.iconNametag !== false, iconTablist: inGame.iconTablist !== false, iconSpace: inGame.iconSpace !== false, uiSounds: inGame.uiSounds !== false, menuDark: inGame.menuDark === true, ...lightLevelFrom(inGame), ...menuAndEmotesFrom(inGame), nametag: inGame.nametag !== false, nametagF5: inGame.nametagF5 !== false, nametagShadow: inGame.nametagShadow === true, nametagNoBackground: inGame.nametagNoBackground === true, snap: inGame.snap !== false }, null, 2));
+  await atomicWrite(hudPath, JSON.stringify({ ...settings.hud, accent: accentRgb(settings.accent), discordUrl: discordUrl(), launcherVersion: app.getVersion(), ...walletForGame(), customTitleScreen: inGame.customTitleScreen !== false, customCape, panoramaDir: panoramas ? panoramas.dir : '', menuBackground: typeof inGame.menuBackground === 'string' && /^[a-z]{1,16}$/.test(inGame.menuBackground) ? inGame.menuBackground : 'current', layout: inGame.layout || {}, styles: inGame.styles || {}, icon: inGame.icon !== false, iconType: ['default', 'beta', 'creator'].includes(inGame.iconType) ? inGame.iconType : 'default', iconNametag: inGame.iconNametag !== false, iconTablist: inGame.iconTablist !== false, iconSpace: inGame.iconSpace !== false, uiSounds: inGame.uiSounds !== false, menuDark: inGame.menuDark === true, ...lightLevelFrom(inGame), ...menuAndEmotesFrom(inGame), nametag: inGame.nametag !== false, nametagF5: inGame.nametagF5 !== false, nametagShadow: inGame.nametagShadow === true, nametagNoBackground: inGame.nametagNoBackground === true, snap: inGame.snap !== false }, null, 2));
 }
 // The title-screen panorama ships with the game assets the player already downloaded.
 // Nothing from Mojang is bundled; without an installed instance the renderer uses its own art.

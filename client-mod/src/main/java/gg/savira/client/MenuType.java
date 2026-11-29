@@ -12,7 +12,8 @@ import java.util.Map;
 
 /**
  * Type of the in-game menus, the same as the launcher's (design 2026-11): Inter SemiBold for titles,
- * JetBrains Mono in capitals for small labels (the launcher's .mono), Inter for text; Phosphor icons.
+ * JetBrains Mono in capitals for small labels (the launcher's .mono), Inter for text, Silkscreen (BLOCK)
+ * for the main menu's pixel type (the launcher's .px); Phosphor icons.
  *
  * Minecraft draws font glyphs without filtering, so a scaled font loses pixels. Each family
  * therefore comes in one font per pixel size (font/px_18.json …, see scripts/menu-fonts.mjs); a
@@ -23,7 +24,7 @@ public final class MenuType {
     private MenuType() {}
 
     public enum Face {
-        PIXEL("px", .73f, 1f, false), SILK("sk", .73f, 1f, true), INTER("ui", .73f, 1f, false), ICON("ic", 0, 1, false), ICON_FILL("icf", 0, 1, false);
+        PIXEL("px", .73f, 1f, false), SILK("sk", .73f, 1f, true), INTER("ui", .73f, 1f, false), BLOCK("ss", .7f, 1f, false), BLOCK_BOLD("ssb", .7f, 1f, false), ICON("ic", 0, 1, false), ICON_FILL("icf", 0, 1, false);
         final String prefix;
         /** Height of the letters drawn (capitals, or small capitals in lower case) in em, to centre them on a line. */
         final float cap;
@@ -38,6 +39,8 @@ public final class MenuType {
         Face.PIXEL.sizes = sizes(6, 24, 1, 26, 80, 2);
         Face.SILK.sizes = sizes(6, 30, 1, 0, -1, 1);
         Face.INTER.sizes = sizes(6, 24, 1, 26, 40, 2);
+        Face.BLOCK.sizes = sizes(6, 40, 1, 44, 120, 4);
+        Face.BLOCK_BOLD.sizes = sizes(8, 40, 1, 44, 160, 4);
         Face.ICON.sizes = sizes(8, 30, 1, 32, 44, 2);
         Face.ICON_FILL.sizes = sizes(12, 44, 2, 0, -1, 1);
     }
@@ -142,6 +145,8 @@ public final class MenuType {
     /** Phosphor code points used by the menu. */
     /** Icons of the main menu design (2026-11): globe, cube, cloud, power, person, sliders. */
     public static final char GLOBE = '', CUBE = '', CLOUD = '', POWER = '', PERSON = '', SLIDERS = '';
+    /** Main menu v2: Discord, camera (screenshots), sign out, puzzle (mods), package (cases). */
+    public static final char DISCORD = '', CAMERA = '', SIGN_OUT = '', PUZZLE = '', PACKAGE = '';
     public static final char LIGHTNING = '', SHIRT = '', USERS = '', SUN = '', MOON = '', GEAR = '',
         X = '', SEARCH = '', CARET_LEFT = '', CARET_RIGHT = '', RESET = '', CHECK = '', PLUS = '',
         DOWNLOAD = '', UPLOAD = '', COPY = '', TRASH = '', PLAY = '', GAUGE = '', CURSOR_CLICK = '',
