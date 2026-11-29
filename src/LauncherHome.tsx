@@ -161,7 +161,7 @@ export function LauncherHome({ state, pending, locked, season: seasonState, onLa
       <div className="hs-flies" aria-hidden="true" style={{ opacity: scene === 'tag' ? 0 : 1 }}>{FLIES.map(([x, y], i) => <span key={i} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${-i * .8}s` }} />)}</div>
       <div className="hs-char-glow" aria-hidden="true" style={{ background: `radial-gradient(closest-side, ${s.glowChar}, rgba(0,0,0,0))` }} />
       <div className="hs-figure">
-        <SkinStage skin={state.account?.skin || null} name={name} paused={phase === 'running'} animated={state.settings.emotes} cape={state.cape ?? null} />
+        <SkinStage skin={state.account?.skin || null} name={name} paused={phase === 'running'} animated={state.settings.emotes} cape={state.cape ?? null} maxModel={1150} />
       </div>
 
       <div className="hs-head">

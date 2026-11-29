@@ -74,7 +74,8 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
  * With the skin animation on, the skin loads in behind a shimmering placeholder like in NoRisk and then keeps
  * playing the NoRisk idle animations; off keeps it calm.
  */
-export function SkinStage({ skin, name, paused = false, animated = false, cape = null, variant }: { skin: string | null; name: string; paused?: boolean; animated?: boolean; cape?: string | null; variant?: SkinVariant }) {
+/** maxModel: the tallest the figure gets in pixels; the start page stage lets it grow with the window. */
+export function SkinStage({ skin, name, paused = false, animated = false, cape = null, variant, maxModel = MAX_MODEL_PX }: { skin: string | null; name: string; paused?: boolean; animated?: boolean; cape?: string | null; variant?: SkinVariant; maxModel?: number }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewerRef = useRef<SkinViewer | null>(null);
@@ -82,8 +83,8 @@ export function SkinStage({ skin, name, paused = false, animated = false, cape =
   const animatedRef = useRef(animated);
   animatedRef.current = animated;
   // Latest props for the async scene setup, which may finish after they changed.
-  const latest = useRef({ skin, name, cape, variant });
-  latest.current = { skin, name, cape, variant };
+  const latest = useRef({ skin, name, cape, variant, maxModel });
+  latest.current = { skin, name, cape, variant, maxModel };
   const nameTagClass = useRef<typeof import('skinview3d').NameTagObject | null>(null);
   const tagRef = useRef<Group | null>(null);
   const threeRef = useRef<Three | null>(null);
@@ -229,7 +230,7 @@ export function SkinStage({ skin, name, paused = false, animated = false, cape =
         const w = Math.max(1, Math.round(wrap.clientWidth)), h = Math.max(1, Math.round(wrap.clientHeight));
         viewer.width = w; viewer.height = h;
         const neededAspect = MODEL_HALF_WIDTH / FIT_HALF_HEIGHT;
-        viewer.zoom = BASE_ZOOM * Math.min(1, (w / h) / neededAspect) * Math.min(1, MAX_MODEL_PX / h);
+        viewer.zoom = BASE_ZOOM * Math.min(1, (w / h) / neededAspect) * Math.min(1, latest.current.maxModel / h);
       };
       fit();
       observer = new ResizeObserver(fit);

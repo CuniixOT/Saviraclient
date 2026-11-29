@@ -29,8 +29,9 @@
 .hs-flies { position: absolute; inset: 0; transition: opacity .8s ease; pointer-events: none; }
 .hs-flies span { position: absolute; width: 4px; height: 4px; background: var(--lime); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--lime) 70%, transparent); animation: hsfly 5s ease-in-out infinite; }
 @keyframes hsfly { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 50% { transform: translate(18px, -26px); } 80% { opacity: 1; } 100% { transform: translate(-10px, -52px); opacity: 0; } }
-.hs-char-glow { position: absolute; left: 50%; bottom: 40px; width: 520px; height: 620px; margin-left: -260px; transform: translateX(calc(var(--par) * 10px)); transition: transform .25s ease-out, background .8s; pointer-events: none; }
-.hs-figure { position: absolute; left: 50%; top: 60px; bottom: 30px; width: 520px; margin-left: -260px; transform: translateX(calc(var(--par) * 10px)); transition: transform .25s ease-out; }
+.hs-char-glow { position: absolute; left: 50%; bottom: 40px; width: min(520px, 60%); height: 78%; transform: translateX(-50%); translate: calc(var(--par) * 10px) 0; transition: translate .25s ease-out, background .8s; pointer-events: none; }
+/* The figure grows with the stage: in a big window it fills the height like in the design. */
+.hs-figure { position: absolute; left: 12%; right: 12%; top: 70px; bottom: max(30px, calc(28% - 120px)); transform: translateX(calc(var(--par) * 10px)); transition: transform .25s ease-out; }
 .hs-figure .skin-stage { width: 100%; height: 100%; }
 
 .hs-head { position: absolute; left: 30px; top: 26px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
@@ -174,6 +175,16 @@
 .hs-invite-copy strong { color: #fff; font-weight: 600; }
 .hs-invite-copy button { margin-top: auto; align-self: flex-start; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 11px; border-radius: 4px; background: rgb(255 255 255 / .1); color: var(--text-2); font-size: 12.5px; font-weight: 700; box-shadow: 0 3px 0 rgb(0 0 0 / .4); cursor: default; }
 
+/* Wide windows: news and the invite banner in one column, friends in the next, like the Laby
+   launcher in full screen. Narrower windows keep them stacked. */
+@media (min-width: 1700px) {
+  .hs-page { grid-template-columns: minmax(0, 1fr) 400px 340px; grid-template-rows: minmax(0, 1fr) auto; }
+  .hs-stage { grid-row: 1 / 3; }
+  .hs-side { display: contents; }
+  .hs-news { grid-column: 2; grid-row: 1; }
+  .hs-invite { grid-column: 2; grid-row: 2; }
+  .hs-friends { grid-column: 3; grid-row: 1 / 3; }
+}
 @media (max-width: 1240px) { .hs-page { grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; } .hs-profile { width: 190px; } }
 @media (max-height: 760px) { .hs-slide { height: 140px; } .hs-invite { height: 150px; } .hs-head h1 { font-size: 28px; } }
 
