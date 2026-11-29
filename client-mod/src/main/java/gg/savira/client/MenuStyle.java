@@ -18,9 +18,6 @@ public final class MenuStyle {
     public static int accent() { return launcherAccent(); }
     /** The accent colour from the launcher settings. */
     public static int launcherAccent() { return 0xFF000000 | (SaviraClient.config.accent & 0xFFFFFF); }
-    public static int launcherAccentAlpha(int alpha) { return (alpha << 24) | (launcherAccent() & 0xFFFFFF); }
-    /** Darker accent for the 3D bottom edge of buttons, like the launcher. */
-    public static int accentDark() { return shade(accent(), .62f); }
     /** Accent at the given alpha (0-255). */
     public static int accentAlpha(int alpha) { return (alpha << 24) | (accent() & 0xFFFFFF); }
     public static int shade(int color, float factor) {

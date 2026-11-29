@@ -56,7 +56,7 @@ function catmull(p0: number, p1: number, p2: number, p3: number, t: number) {
 
 function sample(keys: Key[], time: number): Vec {
   if (time <= keys[0].time) return keys[0].post;
-  const i = keys.findIndex((key, index) => index === keys.length - 1 || keys[index + 1].time > time);
+  const i = keys.findIndex((_key, index) => index === keys.length - 1 || keys[index + 1].time > time);
   if (i === keys.length - 1) return keys[i].post;
   const a = keys[i], b = keys[i + 1];
   const p0 = keys[i - 1]?.post ?? a.post, p3 = keys[i + 2]?.pre ?? b.pre;

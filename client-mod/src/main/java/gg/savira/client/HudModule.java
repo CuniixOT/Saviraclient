@@ -42,8 +42,6 @@ public enum HudModule {
             default -> null;
         };
     }
-    /** Placeholders the template understands, shown as help in the settings. */
-    public String placeholders() { return this == CPS ? "{left} {right}" : "{value}"; }
     /** Widest typical value, so the box does not jump in size while numbers change. */
     public String sample(String placeholder) {
         return switch (this) {

@@ -24,9 +24,6 @@ public final class MenuSmokeTest implements ClientModInitializer {
         screen.children().stream().filter(w -> w instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getMessage().getString().startsWith(text))
             .map(w -> (net.minecraft.client.gui.widget.ButtonWidget) w).findFirst().orElseThrow(() -> new IllegalStateException("Widget missing: " + text)).onPress();
     }
-    private boolean widgetExists(String text) {
-        return screen.children().stream().anyMatch(w -> w instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getMessage().getString().startsWith(text));
-    }
     private HudScreen menu() { return (HudScreen) screen; }
     /**
      * A stone platform high up (open sky: unlit blocks spawn at night), a torch in the middle and a closed

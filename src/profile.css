@@ -72,8 +72,6 @@
 .content-toolbar .btn { height: 38px; }
 .content-toolbar .btn-icon { width: 38px; }
 .toolbar-right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
-.sort-select { width: auto; height: 38px; padding-right: 28px; font-size: 13px; }
-.log-select { width: auto; max-width: 320px; height: 38px; font-size: 13px; }
 .content-hint { color: var(--text-3); font-size: 12.5px; line-height: 1.5; padding: 10px 12px; border-radius: calc(4px * var(--rk)); border: 1px dashed var(--line-strong); }
 .content-empty { display: grid; justify-items: center; gap: 6px; padding: 60px 20px; color: var(--text-3); text-align: center; }
 .content-empty > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: calc(4px * var(--rk)); background: rgb(255 255 255 / .05); border: 1px solid var(--line); margin-bottom: 4px; }

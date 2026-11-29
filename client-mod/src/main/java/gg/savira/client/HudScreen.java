@@ -1392,7 +1392,6 @@ public final class HudScreen extends Screen {
     public List<String> labels() { return lastHits.stream().map(Hit::label).toList(); }
     public String page() { return page == Page.MODS && profilesTab ? "PROFILES" : page.name(); }
     public void type(String text) { for (char ch : text.toCharArray()) charTyped(ch, 0); }
-    public void scrollTo(float y) { scroll = Math.clamp(y, 0, maxScroll); }
     public float scrollMax() { return maxScroll; }
     public float scrollShown() { return scrollPos; }
     /** Centre of a control in screen (gui) coordinates, for clicks and drags in the test. */

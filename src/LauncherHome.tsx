@@ -1,4 +1,4 @@
-import { ArrowClockwise, ArrowUpRight, CaretLeft, CaretRight, CaretUp, Check, ClipboardText, Copy, FolderOpen, Lightning, Moon, Play, Stack, Sun, SunHorizon, Ticket, Warning } from '@phosphor-icons/react';
+import { ArrowClockwise, ArrowUpRight, CaretLeft, CaretRight, CaretUp, Check, ClipboardText, Copy, FolderOpen, Moon, Play, Stack, Sun, SunHorizon, Ticket, Warning } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import { SkinStage } from './SkinStage';
 import { newsApi, profilesApi, unwrap, type ChangelogEntry, type ServerStatus, type State } from './api';
@@ -12,7 +12,6 @@ type Props = {
   state: State;
   pending: string;
   locked: boolean;
-  active: boolean;
   season: SeasonState;
   onLaunch: () => void;
   onProfile: (profileId: string) => void;
@@ -22,7 +21,6 @@ type Props = {
   onNews: () => void;
   onPlayServer: (address: string) => void;
   onFolder: () => void;
-  onLogs: () => void;
   onNotice: (message: string) => void;
   onSkinAnimation: () => void;
 };
@@ -47,12 +45,12 @@ const NEAR = 'polygon(0% 100%, 0% 64%, 7% 64%, 7% 74%, 11% 74%, 11% 58%, 14% 58%
 const STARS = [[8, 10], [16, 24], [24, 8], [31, 30], [42, 14], [53, 6], [61, 22], [70, 12], [78, 28], [86, 9], [92, 20], [12, 40], [88, 38], [48, 34], [36, 46], [66, 44]];
 const CLOUDS = [{ top: 250, w: 108, op: .95, dur: 70, delay: -10 }, { top: 330, w: 72, op: .75, dur: 95, delay: -55 }, { top: 215, w: 60, op: .55, dur: 120, delay: -80 }, { top: 390, w: 84, op: .6, dur: 85, delay: -30 }];
 const FLIES = [[16, 53], [80, 48], [47, 54], [87, 66], [10, 71], [57, 73]];
-const TAG_COLORS: Record<string, [string, string]> = { client: ['#d4f45c', '#1a1f05'], minecraft: ['#6fb8ff', '#06182b'], mojang: ['#b48cff', '#1a1030'] };
+const TAG_COLORS: Record<string, [string, string]> = { client: ['var(--lime)', 'var(--on-lime)'], minecraft: ['#6fb8ff', '#06182b'], mojang: ['#b48cff', '#1a1030'] };
 const SOURCE_LABEL: Record<string, string> = { client: 'Savira', minecraft: 'Minecraft', mojang: 'Mojang' };
 const formatDate = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : '';
 // Changelog lines get a sign: + new, ~ fixed or changed, − removed.
-const sign = (text: string): ['+' | '~' | '−', string] => /^(behoben|geändert|verbessert|schneller)/i.test(text) ? ['~', '#6fb8ff'] : /^(entfernt|weg)/i.test(text) ? ['−', '#ff8a6b'] : ['+', '#d4f45c'];
-const bundledSlides: Slide[] = bundledNews.filter(item => item.image).slice(0, 3).map(item => ({ title: item.title, tag: item.kicker, tagCol: '#d4f45c', tagFg: '#1a1f05', date: item.date, image: item.image! }));
+const sign = (text: string): ['+' | '~' | '−', string] => /^(behoben|geändert|verbessert|schneller)/i.test(text) ? ['~', '#6fb8ff'] : /^(entfernt|weg)/i.test(text) ? ['−', '#ff8a6b'] : ['+', 'var(--lime)'];
+const bundledSlides: Slide[] = bundledNews.filter(item => item.image).slice(0, 3).map(item => ({ title: item.title, tag: item.kicker, tagCol: 'var(--lime)', tagFg: 'var(--on-lime)', date: item.date, image: item.image! }));
 
 function Cloud({ w, top, op, dur, delay, scene }: { w: number; top: number; op: number; dur: number; delay: number; scene: Scene }) {
   const h = w / 6, s = SCENES[scene];
@@ -112,7 +110,7 @@ export function LauncherHome({ state, pending, locked, season: seasonState, onLa
   // News with pictures from the live feed (Savira, minecraft.net, Mojang) and Savira's changelog.
   useEffect(() => {
     unwrap(newsApi.feed()).then(feed => {
-      const live = feed.items.filter(item => item.type === 'news' && item.image).slice(0, 3).map(item => ({ title: item.title, tag: SOURCE_LABEL[item.src] ?? 'News', tagCol: TAG_COLORS[item.src]?.[0] ?? '#d4f45c', tagFg: TAG_COLORS[item.src]?.[1] ?? '#1a1f05', date: formatDate(item.date), image: item.image! }));
+      const live = feed.items.filter(item => item.type === 'news' && item.image).slice(0, 3).map(item => ({ title: item.title, tag: SOURCE_LABEL[item.src] ?? 'News', tagCol: TAG_COLORS[item.src]?.[0] ?? 'var(--lime)', tagFg: TAG_COLORS[item.src]?.[1] ?? 'var(--on-lime)', date: formatDate(item.date), image: item.image! }));
       if (live.length) setSlides(live);
       setChangelog(feed.changelog.slice(0, 4));
     }).catch(() => { /* The bundled news stay. */ });

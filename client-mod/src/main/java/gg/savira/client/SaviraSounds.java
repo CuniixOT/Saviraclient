@@ -99,6 +99,4 @@ public final class SaviraSounds {
         }
     }
 
-    /** For the UI test: true once the sounds were created. */
-    public static boolean ready() { return sources != null && !failed; }
 }

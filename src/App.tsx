@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, Check, CheckCircle, CornersOut, GearSix, Gift, Info, Lightning, Minus, Plus, ShieldCheck, Ticket, Trash, Trophy, WindowsLogo, X } from '@phosphor-icons/react';
 import { ContentBrowser } from './ContentBrowser';
-import { api, capesApi, isDesktop, logsApi, profilesApi, unwrap, type Accounts, type Settings, type State } from './api';
+import { api, capesApi, isDesktop, profilesApi, unwrap, type Accounts, type Settings, type State } from './api';
 import { Background } from './Background';
 import { LAST_SERVER_KEY, LauncherHome } from './LauncherHome';
 import { ProfilesPage } from './ProfilesPage';
@@ -30,6 +30,14 @@ const nav: { id: Page; label: string }[] = [
 type Notification = { id: string; icon: 'quest' | 'reward' | 'update' | 'news'; text: string; meta: string; go?: Page };
 const SEEN_KEY = 'savira-seen-notifications';
 const readSeen = (): string[] => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); } catch { return []; } };
+
+function onAccent(hex: string) {
+  const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
+  if (Number.isNaN(n)) return '#0f1105';
+  const lin = (c: number) => { const v = c / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+  const l = .2126 * lin(n >> 16 & 255) + .7152 * lin(n >> 8 & 255) + .0722 * lin(n & 255);
+  return l > .3 ? '#0f1105' : '#ffffff';
+}
 
 export function App() {
   const [state, setState] = useState<State | null>(null);
@@ -60,7 +68,8 @@ export function App() {
     api.panorama().then(result => { if (result.ok && result.data) setPanorama(result.data); }).catch(() => { /* Fallback art stays. */ });
   }, [phase, panorama]);
   const accent = accentHex(state?.settings.accent);
-  useEffect(() => { document.documentElement.style.setProperty('--accent', accent); }, [accent]);
+  // Text on accent-coloured buttons: dark on light colours, white on dark ones.
+  useEffect(() => { const root = document.documentElement.style; root.setProperty('--accent', accent); root.setProperty('--on-accent', onAccent(accent)); }, [accent]);
   // While the settings slider moves, its preview wins over the saved value.
   const [radiusPreview, setRadiusPreview] = useState<number | null>(null);
   const radius = radiusPreview ?? state?.settings.radius ?? 12;
@@ -129,7 +138,7 @@ export function App() {
   const cases = ownedCases(season) + (season?.inventory.keys ?? 0);
   const go = (next: Page) => { setPage(next); setNotifOpen(false); setAccountOpen(false); };
   const notifIcon = { quest: <Trophy size={15} weight="bold" />, reward: <Gift size={15} weight="bold" />, update: <Lightning size={15} weight="fill" />, news: <Lightning size={15} weight="bold" /> };
-  const notifTint = { quest: 'rgb(212 244 92 / .14)', reward: 'rgb(242 169 59 / .16)', update: '#2f4a3c', news: '#2d3550' };
+  const notifTint = { quest: 'color-mix(in srgb, var(--lime) 14%, transparent)', reward: 'rgb(242 169 59 / .16)', update: '#2f4a3c', news: '#2d3550' };
 
   return <div className="app">
     <a className="skip-link" href="#main">Zum Inhalt springen</a>
@@ -208,8 +217,8 @@ export function App() {
     <main id="main" className={`content page-${page}`} tabIndex={-1}>
       {error && <div className="alert glass" role="alert"><Info size={18} weight="fill" /><span>{error}</span><button className="btn btn-icon" aria-label="Meldung schließen" onClick={() => setError('')}><X size={16} /></button></div>}
       {!state ? <div className="loading" aria-busy="true"><div className="skeleton stage-skeleton" /><div className="skeleton news-skeleton" />{error && <button className="btn" onClick={() => location.reload()}>Erneut laden</button>}</div> : <>
-        {page === 'home' && <LauncherHome state={state} pending={pending} locked={locked} active={active} season={seasonState} onProfiles={() => go('profiles')} onServers={() => go('servers')} onSeason={() => go('season')} onNews={() => go('news')} onFolder={openFolder}
-          onLogs={() => unwrap(logsApi.open()).catch(e => setError(e.message))} onNotice={setNotice} onPlayServer={server => playOn(state.settings.selectedProfileId, server)}
+        {page === 'home' && <LauncherHome state={state} pending={pending} locked={locked} season={seasonState} onProfiles={() => go('profiles')} onServers={() => go('servers')} onSeason={() => go('season')} onNews={() => go('news')} onFolder={openFolder}
+          onNotice={setNotice} onPlayServer={server => playOn(state.settings.selectedProfileId, server)}
           onLaunch={() => state.account ? action('launch', async () => { await unwrap(api.launch()); }) : login()}
           onProfile={selectedProfileId => save({ ...state.settings, selectedProfileId }, 'Profil gewechselt.')}
           onSkinAnimation={() => save({ ...state.settings, emotes: !state.settings.emotes }, state.settings.emotes ? 'Skin-Animation aus.' : 'Skin-Animation an.')} />}

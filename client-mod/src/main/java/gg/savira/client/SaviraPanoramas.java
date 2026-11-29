@@ -88,23 +88,4 @@ public final class SaviraPanoramas {
         return renderer;
     }
 
-    /** A small copy of the front face for the picker, so thumbnails do not cost much memory. */
-    public static Identifier thumbnail(String id) {
-        if (!ID.matcher(id).matches() || !RenderSystem.isOnRenderThread()) return null;
-        if (THUMBS.containsKey(id)) return THUMBS.get(id);
-        Identifier result = null;
-        Path dir = dir();
-        if (dir != null) {
-            try (NativeImage face = read(dir.resolve(id).resolve("panorama_0.png"))) {
-                NativeImage small = new NativeImage(128, 128, false);
-                face.resizeSubRectTo(0, 0, face.getWidth(), face.getHeight(), small);
-                result = Identifier.of("savira", "panorama/" + id + "/thumb");
-                MinecraftClient.getInstance().getTextureManager().registerTexture(result, new NativeImageBackedTexture(small));
-            } catch (Exception e) {
-                result = null;
-            }
-        }
-        THUMBS.put(id, result);
-        return result;
-    }
 }

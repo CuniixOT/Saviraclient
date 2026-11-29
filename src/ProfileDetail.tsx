@@ -1,5 +1,5 @@
 import { SortAscending, SortDescending, ToggleRight } from '@phosphor-icons/react';
-import { ArrowClockwise, ArrowLeft, ArrowSquareOut, Camera, CaretDown, Check, Clock, Copy, Cube, DotsThree, DownloadSimple, Export, FilePlus, Flask, FolderOpen, GameController, GearSix, Globe, HardDrives, Hourglass, Image, Lightning, MagnifyingGlass, Package, PencilSimple, Play, Plus, Scroll, Sparkle, Star, Stack, Trash, Tree } from '@phosphor-icons/react';
+import { ArrowClockwise, ArrowLeft, ArrowSquareOut, Camera, Check, Clock, Copy, Cube, DotsThree, DownloadSimple, Export, FilePlus, Flask, FolderOpen, GameController, GearSix, Globe, HardDrives, Hourglass, Image, Lightning, MagnifyingGlass, Package, PencilSimple, Play, Plus, Scroll, Sparkle, Star, Stack, Trash, Tree } from '@phosphor-icons/react';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { debugApi, profilesApi, saviraAvailable, unwrap, type ContentItem, type ContentKind, type GameProfile, type LogFile, type MinecraftVersion, type Screenshot, type Server, type World } from './api';
 import { ContentBrowser } from './ContentBrowser';

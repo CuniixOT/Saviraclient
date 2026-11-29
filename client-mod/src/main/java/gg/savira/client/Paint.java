@@ -2,7 +2,6 @@ package gg.savira.client;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
 
 /**
  * Smooth rounded boxes for the main menu: drawn in real screen pixels instead of GUI pixels,
@@ -49,32 +48,6 @@ public final class Paint {
         c.getMatrices().pop();
     }
 
-    /**
-     * A picture inside a rounded box: the box is filled row by row with the matching strip of the
-     * picture, which covers ix, iy, iw, ih (also in caller units, usually larger than the box).
-     */
-    public static void roundTexture(DrawContext c, Identifier texture, float x, float y, float w, float h, float r, float ix, float iy, float iw, float ih, float unit) {
-        c.getMatrices().push();
-        c.getMatrices().translate(x, y, 0);
-        c.getMatrices().scale(1 / unit, 1 / unit, 1);
-        int W = Math.max(1, Math.round(w * unit)), H = Math.max(1, Math.round(h * unit));
-        int IW = Math.max(1, Math.round(iw * unit)), IH = Math.max(1, Math.round(ih * unit));
-        float ox = (ix - x) * unit, oy = (iy - y) * unit;
-        float R = Math.min(r * unit, Math.min(W, H) / 2f);
-        int ri = (int) Math.ceil(R);
-        for (int row = 0; row < H; row++) {
-            int edge = row < ri ? row : row >= H - ri ? H - 1 - row : -1;
-            int full = 0, end = row + 1;
-            if (edge < 0) end = H - ri;
-            else {
-                float dy = R - (edge + .5f);
-                full = Math.round(R - (float) Math.sqrt(Math.max(0, R * R - dy * dy)));
-            }
-            c.drawTexture(texture, full, row, W - 2 * full, end - row, full - ox, row - oy, W - 2 * full, end - row, IW, IH);
-            row = end - 1;
-        }
-        c.getMatrices().pop();
-    }
 
     /** A 1 pixel rounded outline, drawn as a ring between two boxes. */
     public static void outline(DrawContext c, float x, float y, float w, float h, float r, int color, float unit) {
