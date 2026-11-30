@@ -99,6 +99,7 @@ interface Bridge {
   season?: SeasonBridge;
   news?: NewsBridge;
   friends?: FriendsBridge;
+  chats?: ChatsBridge;
 }
 export type NewsSource = 'client' | 'minecraft' | 'mojang';
 export type NewsBlock = { kind: 'heading' | 'text' | 'item'; text: string };
@@ -134,14 +135,32 @@ interface SeasonBridge {
   openCase(id: string): Promise<Result<CaseWin>>;
   onChange(callback: (season: Season) => void): () => void;
 }
-export type Friend = { uuid: string; name: string; online: boolean; status: 'launcher' | 'game' | 'offline'; server: string | null; lastSeen: number | null };
-export type FriendRequest = { uuid: string; name: string };
-export type Friends = { friends: Friend[]; incoming: FriendRequest[]; outgoing: FriendRequest[] };
+/** presence: what the friend picked (invisible shows offline); activity: where they are. */
+export type Presence = 'online' | 'away' | 'busy' | 'offline';
+export type OwnStatus = 'online' | 'away' | 'busy' | 'invisible';
+export type Person = { uuid: string; name: string; online: boolean; presence: Presence; status: 'launcher' | 'game' | 'offline'; activity: 'launcher' | 'game' | null; server: string | null; since: number | null; lastSeen: number | null };
+export type Friend = Person & { friendsSince: number | null };
+export type FriendRequest = { uuid: string; name: string; at: number | null };
+export type Friends = { friends: Friend[]; incoming: FriendRequest[]; outgoing: FriendRequest[]; me: { status: OwnStatus } };
 interface FriendsBridge {
   list(): Promise<Result<Friends>>;
   request(name: string): Promise<Result<Friends>>;
   accept(uuid: string): Promise<Result<Friends>>;
   remove(uuid: string): Promise<Result<Friends>>;
+  setStatus(status: OwnStatus): Promise<Result<Friends>>;
+  gameServer(): Promise<Result<string | null>>;
+}
+export type ChatMessage = { id: number; sender: string | null; senderName: string | null; kind: 'text' | 'invite' | 'system'; body: string; server: string | null; at: number };
+export type Chat = { id: number; kind: 'dm' | 'group'; name: string | null; muted: boolean; unread: number; members: Person[]; last: ChatMessage | null; created: number };
+interface ChatsBridge {
+  list(): Promise<Result<{ chats: Chat[] }>>;
+  direct(uuid: string): Promise<Result<{ id: number }>>;
+  group(name: string, members: string[]): Promise<Result<{ id: number }>>;
+  messages(id: number, after?: number): Promise<Result<{ messages: ChatMessage[] }>>;
+  send(id: number, input: { text: string } | { server: string }): Promise<Result<ChatMessage>>;
+  read(id: number): Promise<Result<{ ok: true }>>;
+  mute(id: number, muted: boolean): Promise<Result<{ muted: boolean }>>;
+  leave(id: number): Promise<Result<{ ok: true }>>;
 }
 export type SkinVariant = 'classic' | 'slim';
 /** source "skinmc:<id>": taken from the SkinMC gallery. */
@@ -329,5 +348,6 @@ export const profilesApi: ProfilesBridge = window.savira?.profiles ?? {
 };
 
 export const seasonApi: SeasonBridge = window.savira?.season ?? { state: unavailable, claimQuest: unavailable, claimTier: unavailable, claimAll: unavailable, buyCase: unavailable, openCase: unavailable, onChange: () => () => {} };
-export const friendsApi: FriendsBridge = window.savira?.friends ?? { list: unavailable, request: unavailable, accept: unavailable, remove: unavailable };
+export const friendsApi: FriendsBridge = window.savira?.friends ?? { list: unavailable, request: unavailable, accept: unavailable, remove: unavailable, setStatus: unavailable, gameServer: unavailable };
+export const chatsApi: ChatsBridge = window.savira?.chats ?? { list: unavailable, direct: unavailable, group: unavailable, messages: unavailable, send: unavailable, read: unavailable, mute: unavailable, leave: unavailable };
 export const newsApi: NewsBridge = window.savira?.news ?? { feed: unavailable, patch: unavailable };

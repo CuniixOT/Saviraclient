@@ -1,8 +1,8 @@
-import { Check, Plus, UserPlus, X } from '@phosphor-icons/react';
+import { ChatCircleDots, Check, Plus, UserPlus, X } from '@phosphor-icons/react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { friendsApi, unwrap, type Friends } from './api';
 
-type Props = { signedIn: boolean; onNotice: (message: string) => void };
+type Props = { signedIn: boolean; onNotice: (message: string) => void; onOpen?: () => void };
 
 // A tile with the first letters of the name, tinted by the uuid (no third-party head service).
 function Head({ uuid, name }: { uuid: string; name: string }) {
@@ -10,11 +10,13 @@ function Head({ uuid, name }: { uuid: string; name: string }) {
   return <span className="fr-head" style={{ background: `hsl(${hue} 45% 34%)` }}>{name.slice(0, 2)}</span>;
 }
 
-const statusText = (f: Friends['friends'][number]) =>
-  f.status === 'game' ? (f.server ? `Spielt auf ${f.server}` : 'Im Spiel') : f.status === 'launcher' ? 'Im Launcher' : 'Offline';
+const statusText = (f: Friends['friends'][number]) => {
+  const where = f.status === 'game' ? (f.server ? `Spielt auf ${f.server}` : 'Im Spiel') : f.status === 'launcher' ? 'Im Launcher' : 'Offline';
+  return f.presence === 'away' ? `Abwesend · ${where}` : f.presence === 'busy' ? `Nicht stören · ${where}` : where;
+};
 
 /** Friends on the Savira server: who is online, requests, adding by Minecraft name. */
-export function FriendsCard({ signedIn, onNotice }: Props) {
+export function FriendsCard({ signedIn, onNotice, onOpen }: Props) {
   const [data, setData] = useState<Friends | null>(null);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
@@ -47,6 +49,7 @@ export function FriendsCard({ signedIn, onNotice }: Props) {
   return <section className="hs-card hs-friends glass" aria-label="Freunde">
     <header>
       <span><b>Freunde</b>{data && <small className="mono">{online} online</small>}</span>
+      {signedIn && onOpen && <button className="hs-round" aria-label="Alle Freunde und Chats" title="Freunde & Chats" onClick={onOpen}><ChatCircleDots size={12} weight="bold" /></button>}
       {signedIn && <button className="hs-round" aria-label="Freund hinzufügen" title="Freund hinzufügen" aria-expanded={adding} onClick={() => setAdding(v => !v)}>
         {adding ? <X size={12} weight="bold" /> : <Plus size={12} weight="bold" />}
       </button>}

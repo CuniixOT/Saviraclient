@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, Check, CheckCircle, CornersOut, GearSix, Gift, Info, Lightning, Minus, Plus, ShieldCheck, Ticket, Trash, Trophy, WindowsLogo, X } from '@phosphor-icons/react';
+import { Bell, UsersThree, Check, CheckCircle, CornersOut, GearSix, Gift, Info, Lightning, Minus, Plus, ShieldCheck, Ticket, Trash, Trophy, WindowsLogo, X } from '@phosphor-icons/react';
 import { ContentBrowser } from './ContentBrowser';
 import { api, capesApi, isDesktop, profilesApi, unwrap, type Accounts, type Settings, type State, seasonApi } from './api';
 import { Background } from './Background';
@@ -12,13 +12,14 @@ import { WardrobePage } from './WardrobePage';
 import { SeasonPage } from './SeasonPage';
 import { CasesPage } from './CasesPage';
 import { NewsPage } from './NewsPage';
+import { FriendsPage, useSocial } from './FriendsPage';
 import { SkinHead, accentHex } from './ui';
 import { UpdateChip, useUpdates } from './Update';
 import { CoinsChip } from './Coins';
 import { claimableQuests, ownedCases, readyTiers, SeasonToast, useSeason } from './season';
 import { news } from './news';
 
-type Page = 'home' | 'profiles' | 'mods' | 'servers' | 'wardrobe' | 'news' | 'season' | 'cases' | 'settings' | 'about';
+type Page = 'home' | 'profiles' | 'mods' | 'servers' | 'wardrobe' | 'news' | 'season' | 'cases' | 'friends' | 'settings' | 'about';
 const nav: { id: Page; label: string }[] = [
   { id: 'home', label: 'Spielen' },
   { id: 'profiles', label: 'Profile' },
@@ -135,6 +136,8 @@ export function App() {
   const unread = notifications.filter(item => !seen.includes(item.id)).length;
   const markAll = () => { const ids = notifications.map(item => item.id); setSeen(ids); try { localStorage.setItem(SEEN_KEY, JSON.stringify(ids)); } catch { /* Only a convenience. */ } };
   const seasonPing = claimableQuests(season) + readyTiers(season) > 0;
+  // Open requests and unread chats for the friends icon; the friends page polls on its own.
+  const social = useSocial(Boolean(state?.account) && page !== 'friends');
   const cases = ownedCases(season) + (season?.inventory.keys ?? 0);
   const go = (next: Page) => { setPage(next); setNotifOpen(false); setAccountOpen(false); };
   const notifIcon = { quest: <Trophy size={15} weight="bold" />, reward: <Gift size={15} weight="bold" />, update: <Lightning size={15} weight="fill" />, news: <Lightning size={15} weight="bold" /> };
@@ -165,6 +168,9 @@ export function App() {
         <button className="nav-icon" aria-label="Kisten" title="Kisten" aria-current={page === 'cases' ? 'page' : undefined} onClick={() => go('cases')}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 10h18v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><path d="M4 10V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3" /><path d="M10 10v3h4v-3" /></svg>
           {cases > 0 && <span className="nav-count">{cases}</span>}
+        </button>
+        <button className="nav-icon" aria-label="Freunde" title="Freunde" aria-current={page === 'friends' ? 'page' : undefined} onClick={() => go('friends')}>
+          <UsersThree size={16} weight={page === 'friends' ? 'fill' : 'regular'} />{social.badge > 0 && page !== 'friends' && <span className="nav-count red">{social.badge}</span>}
         </button>
         <div className="notif-wrap" ref={notifRef}>
           <button className={`nav-icon ${notifOpen ? 'open' : ''}`} aria-label="Benachrichtigungen" aria-expanded={notifOpen} onClick={() => { setNotifOpen(open => !open); setAccountOpen(false); }}>
@@ -217,7 +223,7 @@ export function App() {
     <main id="main" className={`content page-${page}`} tabIndex={-1}>
       {error && <div className="alert glass" role="alert"><Info size={18} weight="fill" /><span>{error}</span><button className="btn btn-icon" aria-label="Meldung schließen" onClick={() => setError('')}><X size={16} /></button></div>}
       {!state ? <div className="loading" aria-busy="true"><div className="skeleton stage-skeleton" /><div className="skeleton news-skeleton" />{error && <button className="btn" onClick={() => location.reload()}>Erneut laden</button>}</div> : <>
-        {page === 'home' && <LauncherHome state={state} pending={pending} locked={locked} season={seasonState} onProfiles={() => go('profiles')} onServers={() => go('servers')} onSeason={() => go('season')} onNews={() => go('news')} onFolder={openFolder}
+        {page === 'home' && <LauncherHome state={state} pending={pending} locked={locked} season={seasonState} onProfiles={() => go('profiles')} onServers={() => go('servers')} onSeason={() => go('season')} onNews={() => go('news')} onFolder={openFolder} onFriends={() => go('friends')}
           onNotice={setNotice} onPlayServer={server => playOn(state.settings.selectedProfileId, server)}
           onLaunch={() => state.account ? action('launch', async () => { await unwrap(api.launch()); }) : login()}
           onProfile={selectedProfileId => save({ ...state.settings, selectedProfileId }, 'Profil gewechselt.')}
@@ -235,6 +241,7 @@ export function App() {
         </div>}
         {page === 'season' && <SeasonPage season={seasonState} />}
         {page === 'cases' && <CasesPage season={seasonState} onError={setError} />}
+        {page === 'friends' && <FriendsPage signedIn={Boolean(state.account)} me={state.account ? { uuid: state.account.uuid, name: state.account.name } : null} onNotice={setNotice} onPlayServer={server => playOn(state.settings.selectedProfileId, server)} />}
         {page === 'news' && <NewsPage onHome={() => go('home')} onError={setError} />}
         {page === 'settings' && <SettingsPage state={state} locked={locked} pending={pending} onSave={save} onFolder={openFolder} onNotice={setNotice} onError={setError} updates={updates} gameRunning={active} onRadiusPreview={setRadiusPreview}
           onPickJava={async () => { try { return await unwrap(api.selectJava()); } catch (e) { setError(e instanceof Error ? e.message : 'Java konnte nicht ausgewählt werden.'); return null; } }} />}

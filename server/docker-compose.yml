@@ -43,6 +43,19 @@ services:
     depends_on:
       - api
 
+  # Database web UI for admins. Bound to 127.0.0.1 only: reachable through an SSH tunnel
+  # (Termius port forwarding 8080 → 127.0.0.1:8080), never from the internet.
+  adminer:
+    image: adminer:5
+    restart: unless-stopped
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+      ADMINER_DESIGN: dracula
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - db
+
 volumes:
   db:
   caddy_data:

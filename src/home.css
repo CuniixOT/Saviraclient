@@ -236,3 +236,5 @@
 .level-pill small { font-size: 9px; color: var(--amber); }
 @keyframes slidein { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 
+.hs-friends > header { gap: 6px; }
+.hs-friends > header > span { margin-right: auto; }

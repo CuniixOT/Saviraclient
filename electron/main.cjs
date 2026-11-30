@@ -712,6 +712,19 @@ else {
     handle('friends-request', name => backend.call('POST', '/v1/friends/request', { name: String(name ?? '').trim() }));
     handle('friends-accept', uuid => backend.call('POST', '/v1/friends/accept', { uuid }));
     handle('friends-remove', uuid => backend.call('POST', '/v1/friends/remove', { uuid }));
+    handle('friends-status', status => backend.call('POST', '/v1/status', { status }));
+    // Chats: direct chats with friends and groups. Ids are numbers from the server.
+    const chatId = id => { if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Unbekannter Chat.'); return id; };
+    handle('chats-list', () => backend.call('GET', '/v1/chats'));
+    handle('chats-direct', uuid => backend.call('POST', '/v1/chats/direct', { uuid }));
+    handle('chats-group', (name, members) => backend.call('POST', '/v1/chats/group', { name, members }));
+    handle('chats-messages', (id, after) => backend.call('GET', `/v1/chats/${chatId(id)}/messages?after=${Number.isSafeInteger(after) && after > 0 ? after : 0}`));
+    handle('chats-send', (id, input) => backend.call('POST', `/v1/chats/${chatId(id)}/messages`, typeof input?.server === 'string' ? { server: input.server } : { text: String(input?.text ?? '') }));
+    handle('chats-read', id => backend.call('POST', `/v1/chats/${chatId(id)}/read`, {}));
+    handle('chats-mute', (id, muted) => backend.call('POST', `/v1/chats/${chatId(id)}/mute`, { muted: Boolean(muted) }));
+    handle('chats-leave', id => backend.call('POST', `/v1/chats/${chatId(id)}/leave`, {}));
+    // The server the own game runs on, for invites.
+    handle('game-server', () => (busy ? gameServer : null));
     handle('skins-list', wardrobeState);
     handle('skins-fetch', resolveSkin);
     handle('skins-save', async input => {

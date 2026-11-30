@@ -24,6 +24,7 @@ type Props = {
   onFolder: () => void;
   onNotice: (message: string) => void;
   onSkinAnimation: () => void;
+  onFriends: () => void;
 };
 
 export const LAST_SERVER_KEY = 'savira-last-server';
@@ -67,7 +68,7 @@ function Cloud({ w, top, op, dur, delay, scene }: { w: number; top: number; op: 
  * profile, play button and Quick Play; on the right friends, news and patch notes, and the invite
  * banner. Daily Quests and the Season Pass open from the tabs on the right edge.
  */
-export function LauncherHome({ state, pending, locked, season: seasonState, onLaunch, onProfile, onProfiles, onServers, onSeason, onNews, onPlayServer, onFolder, onNotice, onSkinAnimation }: Props) {
+export function LauncherHome({ state, pending, locked, season: seasonState, onLaunch, onProfile, onProfiles, onServers, onSeason, onNews, onPlayServer, onFolder, onNotice, onSkinAnimation, onFriends }: Props) {
   const { season, claimQuest, claimTier } = seasonState;
   const [picker, setPicker] = useState(false);
   const [panel, setPanel] = useState<'daily' | 'season' | null>(null);
@@ -220,7 +221,7 @@ export function LauncherHome({ state, pending, locked, season: seasonState, onLa
     </section>
 
     <aside className="hs-side">
-      <FriendsCard signedIn={Boolean(state.account)} onNotice={onNotice} />
+      <FriendsCard signedIn={Boolean(state.account)} onNotice={onNotice} onOpen={onFriends} />
 
       <section className="hs-card hs-news glass" aria-label="Neuigkeiten" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
         <header>

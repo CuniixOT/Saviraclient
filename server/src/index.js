@@ -3,11 +3,18 @@ const { migrate, pool } = require('./db');
 const auth = require('./auth');
 const season = require('./season');
 const friends = require('./friends');
+const chats = require('./chats');
 const { UserError } = require('./errors');
 
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, bodyLimit: 16 * 1024, trustProxy: true });
 
 app.register(require('@fastify/rate-limit'), { max: 240, timeWindow: '1 minute' });
+
+// An empty JSON body (e.g. "leave group") counts as {}.
+app.addContentTypeParser('application/json', { parseAs: 'string' }, (request, text, done) => {
+  if (!text) return done(null, {});
+  try { done(null, JSON.parse(text)); } catch (error) { error.statusCode = 400; done(error); }
+});
 
 app.setErrorHandler((error, request, reply) => {
   if (error instanceof UserError) return reply.code(error.status).send({ error: error.message });
@@ -46,6 +53,16 @@ app.register(async scope => {
   scope.post('/v1/friends/remove', async request => friends.remove(request.player.uuid, body(request).uuid));
   scope.post('/v1/presence', async request => friends.presence(request.player.uuid, body(request)));
   scope.post('/v1/presence/offline', async request => friends.offline(request.player.uuid));
+  scope.post('/v1/status', async request => friends.setStatus(request.player.uuid, body(request).status));
+
+  scope.get('/v1/chats', async request => chats.list(request.player.uuid));
+  scope.post('/v1/chats/direct', async request => chats.direct(request.player.uuid, body(request).uuid));
+  scope.post('/v1/chats/group', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async request => chats.group(request.player.uuid, body(request)));
+  scope.get('/v1/chats/:id/messages', async request => chats.messages(request.player.uuid, request.params.id, request.query || {}));
+  scope.post('/v1/chats/:id/messages', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async request => chats.send(request.player.uuid, request.params.id, body(request)));
+  scope.post('/v1/chats/:id/read', async request => chats.read(request.player.uuid, request.params.id));
+  scope.post('/v1/chats/:id/mute', async request => chats.mute(request.player.uuid, request.params.id, body(request).muted));
+  scope.post('/v1/chats/:id/leave', async request => chats.leave(request.player.uuid, request.params.id));
 });
 
 (async () => {

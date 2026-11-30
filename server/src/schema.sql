@@ -56,3 +56,39 @@ CREATE TABLE IF NOT EXISTS friendships (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS friendships_pair ON friendships (LEAST(requester, addressee), GREATEST(requester, addressee));
 CREATE INDEX IF NOT EXISTS friendships_addressee ON friendships (addressee);
+
+-- Own status the player picked (Discord-like). invisible: friends see offline.
+ALTER TABLE players ADD COLUMN IF NOT EXISTS status_pref text NOT NULL DEFAULT 'online';
+-- When the current activity (launcher / game on a server) started.
+ALTER TABLE players ADD COLUMN IF NOT EXISTS activity_since timestamptz;
+ALTER TABLE friendships ADD COLUMN IF NOT EXISTS accepted_at timestamptz;
+
+-- Chats: a direct chat between two friends (dm_key = "uuidA:uuidB", sorted) or a group.
+CREATE TABLE IF NOT EXISTS conversations (
+  id          bigserial PRIMARY KEY,
+  kind        text NOT NULL CHECK (kind IN ('dm', 'group')),
+  dm_key      text UNIQUE,
+  name        text,
+  created_by  text REFERENCES players ON DELETE SET NULL,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS conversation_members (
+  conversation_id  bigint NOT NULL REFERENCES conversations ON DELETE CASCADE,
+  uuid             text NOT NULL REFERENCES players ON DELETE CASCADE,
+  joined_at        timestamptz NOT NULL DEFAULT now(),
+  last_read        bigint NOT NULL DEFAULT 0,
+  muted            boolean NOT NULL DEFAULT false,
+  PRIMARY KEY (conversation_id, uuid)
+);
+CREATE INDEX IF NOT EXISTS conversation_members_uuid ON conversation_members (uuid);
+-- kind text: body is the text; invite: server is the address; system: body is the event.
+CREATE TABLE IF NOT EXISTS messages (
+  id               bigserial PRIMARY KEY,
+  conversation_id  bigint NOT NULL REFERENCES conversations ON DELETE CASCADE,
+  sender           text REFERENCES players ON DELETE SET NULL,
+  kind             text NOT NULL CHECK (kind IN ('text', 'invite', 'system')),
+  body             text NOT NULL DEFAULT '',
+  server           text,
+  at               timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS messages_conversation ON messages (conversation_id, id DESC);

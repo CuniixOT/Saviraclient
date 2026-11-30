@@ -145,6 +145,18 @@ contextBridge.exposeInMainWorld('savira', {
     list: () => ipcRenderer.invoke('friends-list'),
     request: (name) => ipcRenderer.invoke('friends-request', name),
     accept: (uuid) => ipcRenderer.invoke('friends-accept', uuid),
-    remove: (uuid) => ipcRenderer.invoke('friends-remove', uuid)
+    remove: (uuid) => ipcRenderer.invoke('friends-remove', uuid),
+    setStatus: (status) => ipcRenderer.invoke('friends-status', status),
+    gameServer: () => ipcRenderer.invoke('game-server')
+  },
+  chats: {
+    list: () => ipcRenderer.invoke('chats-list'),
+    direct: (uuid) => ipcRenderer.invoke('chats-direct', uuid),
+    group: (name, members) => ipcRenderer.invoke('chats-group', name, members),
+    messages: (id, after) => ipcRenderer.invoke('chats-messages', id, after),
+    send: (id, input) => ipcRenderer.invoke('chats-send', id, input),
+    read: (id) => ipcRenderer.invoke('chats-read', id),
+    mute: (id, muted) => ipcRenderer.invoke('chats-mute', id, muted),
+    leave: (id) => ipcRenderer.invoke('chats-leave', id)
   }
 });
