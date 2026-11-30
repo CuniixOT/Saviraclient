@@ -149,6 +149,11 @@ contextBridge.exposeInMainWorld('savira', {
     setStatus: (status) => ipcRenderer.invoke('friends-status', status),
     gameServer: () => ipcRenderer.invoke('game-server')
   },
+  cosmetics: {
+    state: () => ipcRenderer.invoke('cosmetics-state'),
+    buy: (id) => ipcRenderer.invoke('cosmetics-buy', id),
+    equip: (slot, id) => ipcRenderer.invoke('cosmetics-equip', slot, id)
+  },
   chats: {
     list: () => ipcRenderer.invoke('chats-list'),
     direct: (uuid) => ipcRenderer.invoke('chats-direct', uuid),

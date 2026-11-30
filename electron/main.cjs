@@ -57,6 +57,18 @@ async function seasonChanged(work) {
   try { await work(); if (win && !win.isDestroyed()) win.webContents.send('season', season.view()); }
   catch (error) { log.warn('Season-Fortschritt konnte nicht gespeichert werden', error); }
 }
+// The Savira session for the mod (shop and cosmetics in game). Only the Savira token, valid for
+// this server; removed again when the game closes.
+async function writeGameSession(gameRoot) {
+  const file = path.join(gameRoot, 'config', 'savira-session.json');
+  try {
+    const session = await backend.session();
+    if (session) await atomicWrite(file, JSON.stringify(session));
+  } catch (error) {
+    log.warn('Savira-Sitzung für das Spiel nicht verfügbar', error);
+    await fs.rm(file, { force: true });
+  }
+}
 // Fresh season from the server for the open launcher (after sign-in or an account switch).
 async function refreshSeason() {
   if (!season) return;
@@ -516,6 +528,7 @@ async function launch(quickPlay = null) {
     const gameRoot = instance();
     await fs.mkdir(gameRoot, { recursive: true });
     if (profile.savira) await syncHudFromGame(gameRoot);
+    if (profile.savira) await writeGameSession(gameRoot);
     let custom;
     if (profile.loader !== 'vanilla') {
       publish({ phase: 'installing', message: `${loaderNames[profile.loader]} ${profile.loaderVersion} wird vorbereitet …`, progress: 4 });
@@ -546,6 +559,7 @@ async function launch(quickPlay = null) {
       gameServer = null; void heartbeat();
       void storeSettings({ ...settings, profiles: settings.profiles.map(item => item.id === profile.id ? { ...item, playTime: (item.playTime || 0) + played } : item) }).catch(() => {});
       if (profile.savira) void syncHudFromGame(gameRoot);
+      if (profile.savira) void fs.rm(path.join(gameRoot, 'config', 'savira-session.json'), { force: true });
       session?.end();
       sendToLogs('logs-ended', { code });
       log[code === 0 ? 'info' : 'warn'](`Minecraft beendet (Code ${code})`, code === 0 ? undefined : lastError);
@@ -716,6 +730,10 @@ else {
     // Chats: direct chats with friends and groups. Ids are numbers from the server.
     const chatId = id => { if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Unbekannter Chat.'); return id; };
     handle('chats-list', () => backend.call('GET', '/v1/chats'));
+    // Cosmetics shop: catalog, owned, worn, buying with coins and putting on.
+    handle('cosmetics-state', () => backend.call('GET', '/v1/cosmetics'));
+    handle('cosmetics-buy', id => backend.call('POST', '/v1/cosmetics/buy', { id: String(id ?? '') }).then(result => { void refreshSeason(); return result; }));
+    handle('cosmetics-equip', (slot, id) => backend.call('POST', '/v1/cosmetics/equip', { slot: String(slot ?? ''), id: id ? String(id) : null }));
     handle('chats-direct', uuid => backend.call('POST', '/v1/chats/direct', { uuid }));
     handle('chats-group', (name, members) => backend.call('POST', '/v1/chats/group', { name, members }));
     handle('chats-messages', (id, after) => backend.call('GET', `/v1/chats/${chatId(id)}/messages?after=${Number.isSafeInteger(after) && after > 0 ? after : 0}`));

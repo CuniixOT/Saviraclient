@@ -92,3 +92,11 @@ CREATE TABLE IF NOT EXISTS messages (
   at               timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS messages_conversation ON messages (conversation_id, id DESC);
+
+-- Cosmetics a player wears, one per slot (back, hat). Owned ones are in season_state.
+CREATE TABLE IF NOT EXISTS equipped (
+  uuid  text NOT NULL REFERENCES players ON DELETE CASCADE,
+  slot  text NOT NULL,
+  item  text NOT NULL,
+  PRIMARY KEY (uuid, slot)
+);

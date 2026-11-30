@@ -38,7 +38,7 @@ public final class SaviraHud {
     }
     public static void render(DrawContext context) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.options.hudHidden || mc.getDebugHud().shouldShowDebugHud() || mc.currentScreen instanceof HudScreen) return;
+        if (mc.player == null || mc.options.hudHidden || mc.getDebugHud().shouldShowDebugHud() || mc.currentScreen instanceof HudScreen || mc.currentScreen instanceof SaviraUiScreen) return;
         renderModules(context, false);
     }
     public static void renderModules(DrawContext context, boolean preview) {

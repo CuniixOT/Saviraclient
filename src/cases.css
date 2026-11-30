@@ -159,3 +159,19 @@
 .cos-card-copy small { font-size: 8px; color: var(--text-3); }
 .cos-card-btn { height: 34px; border-radius: var(--pill); background: rgb(255 255 255 / .06); color: var(--text-3); font-size: 12px; font-weight: 600; cursor: default; }
 @media (max-width: 1240px) { .cos-preview { width: 320px; } }
+/* Cosmetics shop in the wardrobe */
+.cos-card.trying { box-shadow: inset 0 0 0 2px var(--lime); }
+.cos-card-art { width: 100%; cursor: pointer; border: 0; }
+.cos-card-model { width: 112px; height: 112px; object-fit: contain; image-rendering: auto; transition: transform .25s; }
+.cos-card-art:hover .cos-card-model { transform: scale(1.08); }
+.cos-card-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.cos-card-btn.primary { background: var(--lime); color: var(--on-lime); cursor: pointer; }
+.cos-card-btn.primary:hover { filter: brightness(1.07); }
+.cos-card-btn.ghost { color: var(--text-2); cursor: pointer; }
+.cos-card-btn.ghost:hover { background: rgb(255 255 255 / .12); color: #fff; }
+.cos-card-btn:disabled { opacity: .5; cursor: default; }
+.cos-coin { width: 11px; height: 11px; border-radius: 50%; background: #f2c94c; box-shadow: inset 0 0 0 2.5px #d29f1f; flex-shrink: 0; }
+.cos-coins { display: inline-flex; align-items: center; gap: 7px; font-size: 10px; color: #fff; padding: 6px 10px; border-radius: var(--pill); background: rgb(255 255 255 / .06); }
+.cos-error { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; font-size: 12px; color: #ffb1a6; background: rgb(255 107 107 / .1); }
+.cos-try { display: flex; justify-content: center; }
+.cos-try .cos-card-btn { padding: 0 16px; }

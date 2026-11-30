@@ -26,7 +26,6 @@ import java.util.function.Supplier;
 
 import static gg.savira.client.MenuType.Face.INTER;
 import static gg.savira.client.MenuType.Face.PIXEL;
-import static gg.savira.client.MenuType.Face.SILK;
 
 /**
  * Savira's Right-Shift menu, built after the design "Rshift Menu v5": a rail on the left (Mods,
@@ -58,7 +57,11 @@ public final class HudScreen extends Screen {
     private record Field(Supplier<String> get, Consumer<String> set, String placeholder) {}
     private record Section(String title, List<Row> rows) {}
 
-    private static final int RAIL = 60, GAP = 10, TOP_BAR = 52, ROW_H = 50, PAD_X = 24;
+    private static final int RAIL = 220, GAP = 0, TOP_BAR = 58, ROW_H = 50, PAD_X = 24;
+    /** Labels and titles in the shop's pixel font, so all in-game windows match. */
+    private static final MenuType.Face SILK = MenuType.Face.BLOCK, TITLE = MenuType.Face.BLOCK_BOLD;
+    /** The shop's window: 1360 × 760 design pixels at 84 %, glass, square corners, hairlines. */
+    private static final int WINDOW = 0xD016181E, HAIR = 0x14FFFFFF;
 
     private Page page = Page.MODS;
     private boolean profilesTab;
@@ -106,9 +109,9 @@ public final class HudScreen extends Screen {
 
     @Override
     protected void init() {
-        u = unitFor(width, height);
+        u = Math.max(.2f, Math.min(height / 900f, width / 1600f)) * .74f;
         sw = width / u; sh = height / u;
-        ww = Math.min(1040, sw - 56); wh = Math.min(660, sh - 56);
+        ww = Math.min(1360, sw - 40); wh = Math.min(760, sh - 40);
         wx = (sw - ww) / 2f; wy = (sh - wh) / 2f;
         mainX = wx + RAIL + GAP; mainW = ww - RAIL - GAP;
         if (lastFrame == 0) SaviraSounds.play(SaviraSounds.Sound.OPEN);
@@ -143,8 +146,8 @@ public final class HudScreen extends Screen {
     public static float radius(float w, float h) {
         float m = Math.min(w, h);
         if (m <= 4) return 0;
-        if (Math.abs(w - h) < .5f && m >= 28) return Math.round(m * .3f);
-        return m <= 48 ? m / 2f : Math.min(20, m / 2f);
+        if (Math.abs(w - h) < .5f && m >= 28) return 8;
+        return m <= 48 ? Math.min(5, m / 2f) : 8;
     }
     /** A filled shape with the design's corners. */
     public static void fill(DrawContext c, float x, float y, float w, float h, int color, float px) { if (w > 0 && h > 0) Paint.round(c, x, y, w, h, radius(w, h), color, px); }
@@ -205,15 +208,20 @@ public final class HudScreen extends Screen {
         box(c, kx, y + 3, 18, 18, Paint.lerp(DesignTheme.KNOB, DesignTheme.INK, k));
         hit(x, y, 44, 24, label, flip);
     }
+    private static int onAccent(int c) {
+        float l = (.2126f * (c >> 16 & 255) + .7152f * (c >> 8 & 255) + .0722f * (c & 255)) / 255f;
+        return l > .55f ? 0xFF0B0C0F : 0xFFFFFFFF;
+    }
     private float buttonWidth(char glyph, String label) { return 28 + width(SILK, label, 11) + (glyph != 0 ? 21 : 0); }
     /** Button with a border, Silkscreen label and an optional icon, like "STANDARD" or "IMPORT". */
     private float button(DrawContext c, float x, float y, float h, char glyph, String label, boolean primary, String hitLabel, Runnable run) {
         DesignTheme t = t();
         float w = buttonWidth(glyph, label);
         boolean hover = over(x, y, w, h);
-        if (primary) box(c, x, y, w, h, hover ? 0xFFF1F2F3 : DesignTheme.WHITE);
+        int acc = MenuStyle.launcherAccent();
+        if (primary) box(c, x, y, w, h, hover ? Paint.lerp(acc, 0xFFFFFFFF, .12f) : acc);
         else box(c, x, y, w, h, hover ? 0x1FFFFFFF : 0x0FFFFFFF);
-        int fg = primary ? DesignTheme.INK : t.tx();
+        int fg = primary ? onAccent(acc) : t.tx();
         float tx = x + 14, mid = y + h / 2f;
         if (glyph != 0) { icon(c, glyph, tx + 7, mid, 14, fg); tx += 21; }
         caps(c, label, tx, mid, 11, fg, .06f);
@@ -263,16 +271,15 @@ public final class HudScreen extends Screen {
         c.getMatrices().scale(s, s, 1);
         c.getMatrices().translate(-sw / 2f, -sh / 2f, 0);
 
-        renderRail(c);
-        // The sheet of the design: 30 px corners, a hairline of white at 9 %.
-        Paint.round(c, mainX, wy, mainW, wh, 30, t.glass(), px());
-        Paint.outline(c, mainX, wy, mainW, wh, 30, 0x17FFFFFF, px());
+        Paint.round(c, wx, wy, ww, wh, 0, WINDOW, px());
+        Paint.outline(c, wx, wy, ww, wh, 0, 0x1AFFFFFF, px());
         renderTopBar(c);
+        renderRail(c);
         bodyTop = wy + TOP_BAR + 1; bodyBottom = wy + wh - 1;
         switch (page) {
             case MODS -> { if (profilesTab) renderProfiles(c); else renderMods(c); }
             case DETAIL -> renderDetail(c);
-            case COSMETICS -> renderSoon(c, "GARDEROBE", "Cosmetics", MenuType.SHIRT, "Capes, Hüte und Flügel kommen bald.", "Dein eigenes Cape stellst du schon jetzt im Launcher unter Garderobe ein.");
+            case COSMETICS -> renderSoon(c, "GARDEROBE", "Cosmetics", MenuType.SHIRT, "Flügel und Hüte gibt es im Shop.", "Capes stellst du im Launcher unter Garderobe ein.");
             case FRIENDS -> renderSoon(c, "SOZIAL", "Freunde", MenuType.USERS, "Freunde, Einladungen und Partys kommen bald.", "Dann siehst du hier, wer online ist und wo gerade gespielt wird.");
             case SETTINGS -> renderSettings(c);
             default -> { }
@@ -291,45 +298,33 @@ public final class HudScreen extends Screen {
     private String railHover;
     private float railHoverY;
     private void renderRail(DrawContext c) {
-        DesignTheme t = t();
-        Paint.round(c, wx, wy, RAIL, wh, RAIL / 2f, t.glass(), px());
-        Paint.outline(c, wx, wy, RAIL, wh, RAIL / 2f, 0x17FFFFFF, px());
-        List<RailItem> top = List.of(
-            new RailItem("Mods", MenuType.LIGHTNING, () -> show(Page.MODS), page == Page.MODS || page == Page.DETAIL),
-            new RailItem("Cosmetics", MenuType.SHIRT, () -> show(Page.COSMETICS), page == Page.COSMETICS),
+        float top = wy + TOP_BAR;
+        box(c, wx + RAIL - 1, top, 1, wh - TOP_BAR, HAIR);
+        List<RailItem> items = List.of(
+            new RailItem("Mods", MenuType.LIGHTNING, () -> { show(Page.MODS); profilesTab = false; }, (page == Page.MODS && !profilesTab) || page == Page.DETAIL),
+            new RailItem("Profile", MenuType.USER, () -> { show(Page.MODS); profilesTab = true; pageAt = Util.getMeasuringTimeMs(); }, page == Page.MODS && profilesTab),
+            new RailItem("Cosmetics-Shop", MenuType.SHIRT, () -> client.setScreen(new SaviraShopScreen(SaviraShopScreen.Nav.FEATURED)), page == Page.COSMETICS),
             new RailItem("Freunde", MenuType.USERS, () -> show(Page.FRIENDS), page == Page.FRIENDS),
-            new RailItem("HUD-Editor", MenuType.LAYOUT, () -> show(Page.EDITOR), false));
-        boolean dark = SaviraClient.config.menuDark;
-        List<RailItem> bottom = List.of(
-            new RailItem(dark ? "Heller Modus" : "Dunkler Modus", dark ? MenuType.SUN : MenuType.MOON, this::flipTheme, false),
+            new RailItem("HUD-Editor", MenuType.LAYOUT, () -> show(Page.EDITOR), false),
             new RailItem("Einstellungen", MenuType.GEAR, () -> show(Page.SETTINGS), page == Page.SETTINGS));
         railHover = null;
-        float y = wy + 8;
-        for (RailItem item : top) { railButton(c, item, y); y += 48; }
-        y = wy + wh - 8 - 42 - 48;
-        for (RailItem item : bottom) { railButton(c, item, y); y += 48; }
+        float y = top + 10;
+        for (RailItem item : items) { railButton(c, item, y); y += 46; }
     }
     private void railButton(DrawContext c, RailItem item, float y) {
-        DesignTheme t = t();
-        float x = wx + 9;
-        boolean hover = over(x, y, 42, 42);
-        float k = approach("rail:" + item.label(), item.active() ? 1 : 0);
-        if (k > 0) box(c, x, y, 42, 42, DesignTheme.alpha(DesignTheme.WHITE, k));
-        else if (hover) box(c, x, y, 42, 42, 0x0FFFFFFF);
-        int fg = item.active() ? DesignTheme.INK : hover ? t.tx() : t.mu();
-        icon(c, item.glyph(), x + 21, y + 21, 19, fg);
-        if (hover) { railHover = item.label(); railHoverY = y + 21; }
-        hit(x, y, 42, 42, item.label(), () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); item.action().run(); });
+        float x = wx + 8, w = RAIL - 16;
+        boolean hover = over(x, y, w, 44);
+        int ac = MenuStyle.launcherAccent();
+        if (item.active()) Paint.round(c, x, y, w, 44, 2, DesignTheme.alpha(ac, .12f), px());
+        else if (hover) Paint.round(c, x, y, w, 44, 2, 0x0AFFFFFF, px());
+        box(c, x, y + 43, w, 1, 0x0DFFFFFF);
+        if (item.active()) box(c, x, y + 8, 3, 28, ac);
+        int fg = item.active() ? 0xFFFFFFFF : hover ? 0xFFE9EAEC : 0xFFA9ACB3;
+        icon(c, item.glyph(), x + 26, y + 22, 16, item.active() ? ac : fg);
+        MenuType.middle(c, SILK, item.label(), x + 44, y + 22, 13, fg, .02f, u);
+        hit(x, y, w, 44, item.label(), () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); item.action().run(); });
     }
-    private void renderRailTooltip(DrawContext c) {
-        if (railHover == null) return;
-        DesignTheme t = t();
-        String label = railHover.toUpperCase(Locale.ROOT);
-        float w = width(SILK, label, 10) + 20, x = wx + RAIL + 8, y = railHoverY - 14;
-        box(c, x, y, w, 28, DesignTheme.alpha(t.bg(), .96f));
-        frame(c, x, y, w, 28, t.line());
-        caps(c, label, x + 10, railHoverY, 10, t.tx(), .06f);
-    }
+    private void renderRailTooltip(DrawContext c) { }
     private void flipTheme() {
         SaviraClient.config.menuDark = !SaviraClient.config.menuDark; persist();
         SaviraToasts.show("Design", SaviraClient.config.menuDark ? "Dunkel" : "Hell");
@@ -339,12 +334,18 @@ public final class HudScreen extends Screen {
     private void renderTopBar(DrawContext c) {
         DesignTheme t = t();
         float mid = wy + TOP_BAR / 2f;
-        box(c, mainX, wy + TOP_BAR, mainW, 1, t.line());
-        float x = mainX + 18;
+        Paint.round(c, wx, wy, ww, TOP_BAR, 0, 0x05FFFFFF, px());
+        box(c, wx, wy + TOP_BAR - 1, ww, 1, HAIR);
+        float bx = wx + 12;
+        boolean backHover = over(bx, mid - 19, 38, 38);
+        Paint.round(c, bx, mid - 19, 38, 38, 3, backHover ? 0x1FFFFFFF : 0x0DFFFFFF, px());
+        icon(c, MenuType.CARET_LEFT, bx + 19, mid, 16, 0xFFC9CBD0);
+        hit(bx, mid - 19, 38, 38, "Zurück", () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); client.setScreen(new SaviraHubScreen()); });
+        float x = bx + 38 + 14;
         MenuType.icon(c, MenuType.LIGHTNING, x + 11, mid, 22, t.act(), true, u);
         x += 32;
-        MenuType.middle(c, PIXEL, "Savira", x, mid, 24, t.tx(), u);
-        x += MenuType.width(PIXEL, "Savira", 24, u) + 10;
+        MenuType.middle(c, TITLE, "MOD-MENÜ", x, mid, 18, t.tx(), .02f, u);
+        x += MenuType.width(TITLE, "MOD-MENÜ", 18, .02f, u) + 12;
         String version = ("v" + launcherVersion()).toUpperCase(Locale.ROOT);
         float vw = width(SILK, version, 9) + 12;
         box(c, x, mid - 9, vw, 18, t.hi());
@@ -391,7 +392,7 @@ public final class HudScreen extends Screen {
         DesignTheme t = t();
         float y = bodyTop + 22;
         caps(c, kicker, mainX + PAD_X, y + 6.5f, 11, t.mu(), .08f);
-        MenuType.middle(c, PIXEL, title, mainX + PAD_X, y + 19 + 20, 40, t.tx(), u);
+        MenuType.middle(c, TITLE, title.toUpperCase(Locale.ROOT), mainX + PAD_X, y + 19 + 20, 28, t.tx(), .02f, u);
         return y + 19 + 40;
     }
     /** Tabs like "MODS | PROFILE" with the accent line under the chosen one. */
@@ -1020,9 +1021,21 @@ public final class HudScreen extends Screen {
         MenuType.centered(c, SILK, "KOMMT BALD", cx, y + 183, 10, t.act(), .06f, u);
         svOut(c, k1);
         if (page != Page.COSMETICS) return;
+        // The shop with wings and hats, their preview and what is worn.
+        float k3 = svIn(c, 2);
+        float wy = y + h + 12;
+        box(c, x, wy, w, 64, t.card());
+        frame(c, x, wy, w, 64, t.line());
+        icon(c, MenuType.SHIRT, x + 30, wy + 32, 20, t.act());
+        MenuType.middle(c, PIXEL, "Cosmetics-Shop", x + 52, wy + 24, 17, t.tx(), u);
+        MenuType.middle(c, INTER, "Flügel und Hüte ansehen, kaufen und anlegen.", x + 52, wy + 44, 12.5f, t.mu(), u);
+        float sb = buttonWidth(MenuType.SHIRT, "SHOP");
+        button(c, x + w - 14 - sb, wy + 13, 38, MenuType.SHIRT, "SHOP", true, "Cosmetics-Shop öffnen", () -> client.setScreen(new SaviraShopScreen(SaviraShopScreen.Nav.FEATURED)));
+        wy += 76;
+        svOut(c, k3);
         // Emotes already exist: a way to the wheel.
-        float k2 = svIn(c, 2);
-        float ey = y + h + 12;
+        float k2 = svIn(c, 3);
+        float ey = wy;
         box(c, x, ey, w, 64, t.card());
         frame(c, x, ey, w, 64, t.line());
         icon(c, MenuType.SMILEY, x + 30, ey + 32, 20, t.mu());

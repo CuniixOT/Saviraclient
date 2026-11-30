@@ -57,6 +57,10 @@ const routes = {
     const out = await season.buyCase(String(id), Number(amount));
     return { result: { body: out, detail: { id, amount } } };
   }),
+  buyCosmetic: (uuid, id, price, creator) => act(uuid, 'cosmetic-buy', async season => {
+    const out = await season.buyCosmetic(id, price);
+    return { result: { body: out, detail: { id, price, creator } } };
+  }),
   openCase: (uuid, id) => act(uuid, 'case-open', async season => {
     const out = await season.openCase(String(id));
     return { result: { body: out, detail: { id, item: out.item.id, name: out.item.name, duplicate: out.duplicate, refund: out.refund, used: out.used } } };

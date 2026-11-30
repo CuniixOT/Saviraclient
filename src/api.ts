@@ -100,6 +100,7 @@ interface Bridge {
   news?: NewsBridge;
   friends?: FriendsBridge;
   chats?: ChatsBridge;
+  cosmetics?: CosmeticsBridge;
 }
 export type NewsSource = 'client' | 'minecraft' | 'mojang';
 export type NewsBlock = { kind: 'heading' | 'text' | 'item'; text: string };
@@ -149,6 +150,14 @@ interface FriendsBridge {
   remove(uuid: string): Promise<Result<Friends>>;
   setStatus(status: OwnStatus): Promise<Result<Friends>>;
   gameServer(): Promise<Result<string | null>>;
+}
+export type CosmeticSlot = 'back' | 'hat';
+export type CosmeticItem = { id: string; name: string; slot: CosmeticSlot; rarity: Rarity; price: number; featured?: boolean };
+export type Cosmetics = { items: CosmeticItem[]; owned: string[]; equipped: Partial<Record<CosmeticSlot, string>>; coins: number };
+interface CosmeticsBridge {
+  state(): Promise<Result<Cosmetics>>;
+  buy(id: string): Promise<Result<Cosmetics>>;
+  equip(slot: CosmeticSlot, id: string | null): Promise<Result<Cosmetics>>;
 }
 export type ChatMessage = { id: number; sender: string | null; senderName: string | null; kind: 'text' | 'invite' | 'system'; body: string; server: string | null; at: number };
 export type Chat = { id: number; kind: 'dm' | 'group'; name: string | null; muted: boolean; unread: number; members: Person[]; last: ChatMessage | null; created: number };
@@ -349,5 +358,6 @@ export const profilesApi: ProfilesBridge = window.savira?.profiles ?? {
 
 export const seasonApi: SeasonBridge = window.savira?.season ?? { state: unavailable, claimQuest: unavailable, claimTier: unavailable, claimAll: unavailable, buyCase: unavailable, openCase: unavailable, onChange: () => () => {} };
 export const friendsApi: FriendsBridge = window.savira?.friends ?? { list: unavailable, request: unavailable, accept: unavailable, remove: unavailable, setStatus: unavailable, gameServer: unavailable };
+export const cosmeticsApi: CosmeticsBridge = window.savira?.cosmetics ?? { state: unavailable, buy: unavailable, equip: unavailable };
 export const chatsApi: ChatsBridge = window.savira?.chats ?? { list: unavailable, direct: unavailable, group: unavailable, messages: unavailable, send: unavailable, read: unavailable, mute: unavailable, leave: unavailable };
 export const newsApi: NewsBridge = window.savira?.news ?? { feed: unavailable, patch: unavailable };

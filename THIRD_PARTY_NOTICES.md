@@ -53,3 +53,10 @@ Savira ist nicht mit NoRiskClient, Mojang oder Microsoft verbunden.
 - Icon-Schriften „Phosphor“ und „Phosphor Fill“ aus `@phosphor-icons/web` 2.1.1, https://github.com/phosphor-icons/web
 - Lizenz: **MIT**, Copyright (c) 2020-2021 Phosphor Icons, siehe `licenses/MIT-Phosphor.txt`
 - Unverändert übernommen; Icons im Rechts-Shift-Menü, im Hauptmenü und in den Benachrichtigungen.
+
+## Cosmetics
+
+### Flügel und Hüte von Artillex Studios (`client-mod/src/main/resources/assets/savira/cosmetics/`, `textures/cosmetics/`)
+
+- Modelle und Texturen aus „Wing Cosmetics“ und „Hats Pack“ von **Artillex Studios**, https://dc.artillex-studios.com/
+- Als Blockbench-Modelle (Minecraft-JSON) unverändert übernommen; im Spiel und im Launcher als Savira-Cosmetics angezeigt.

@@ -74,13 +74,22 @@ function createBackend({ baseUrl = process.env.SAVIRA_API_URL || DEFAULT_URL, ac
     }
   }
 
+  /** The active account's Savira session, signing in if needed: { api, token, uuid } or null. */
+  async function session() {
+    const uuid = activeUuid();
+    if (!uuid) return null;
+    if (pending) await pending.catch(() => {});
+    if (!sessions.has(uuid)) await renew();
+    return { api: baseUrl, token: sessions.get(uuid), uuid };
+  }
+
   async function forget(uuid) {
     const token = sessions.get(uuid);
     sessions.delete(uuid);
     if (token) await raw('POST', '/v1/auth/logout', null, token).catch(() => {});
   }
 
-  return { baseUrl, adopt, call, forget, hasSession: uuid => sessions.has(uuid) };
+  return { baseUrl, adopt, call, forget, session, hasSession: uuid => sessions.has(uuid) };
 }
 
 /**

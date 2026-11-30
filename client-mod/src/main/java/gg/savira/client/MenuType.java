@@ -146,6 +146,8 @@ public final class MenuType {
     /** Icons of the main menu design (2026-11): globe, cube, cloud, power, person, sliders. */
     public static final char GLOBE = '', CUBE = '', CLOUD = '', POWER = '', PERSON = '', SLIDERS = '';
     /** Main menu v2: Discord, camera (screenshots), sign out, puzzle (mods), package (cases). */
+    /** Star (creator code). */
+    public static final char STAR_ICON = '';
     public static final char DISCORD = '', CAMERA = '', SIGN_OUT = '', PUZZLE = '', PACKAGE = '';
     public static final char LIGHTNING = '', SHIRT = '', USERS = '', SUN = '', MOON = '', GEAR = '',
         X = '', SEARCH = '', CARET_LEFT = '', CARET_RIGHT = '', RESET = '', CHECK = '', PLUS = '',

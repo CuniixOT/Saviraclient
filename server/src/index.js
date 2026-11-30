@@ -4,6 +4,7 @@ const auth = require('./auth');
 const season = require('./season');
 const friends = require('./friends');
 const chats = require('./chats');
+const cosmetics = require('./cosmetics');
 const { UserError } = require('./errors');
 
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, bodyLimit: 16 * 1024, trustProxy: true });
@@ -54,6 +55,11 @@ app.register(async scope => {
   scope.post('/v1/presence', async request => friends.presence(request.player.uuid, body(request)));
   scope.post('/v1/presence/offline', async request => friends.offline(request.player.uuid));
   scope.post('/v1/status', async request => friends.setStatus(request.player.uuid, body(request).status));
+
+  scope.get('/v1/cosmetics', async request => cosmetics.state(request.player.uuid));
+  scope.post('/v1/cosmetics/buy', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async request => cosmetics.buy(request.player.uuid, body(request).id, body(request).creator));
+  scope.post('/v1/cosmetics/equip', async request => cosmetics.equip(request.player.uuid, body(request).slot, body(request).id ?? null));
+  scope.get('/v1/cosmetics/worn', async request => cosmetics.worn(request.query?.u));
 
   scope.get('/v1/chats', async request => chats.list(request.player.uuid));
   scope.post('/v1/chats/direct', async request => chats.direct(request.player.uuid, body(request).uuid));

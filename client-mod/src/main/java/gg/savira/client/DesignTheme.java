@@ -27,7 +27,7 @@ public record DesignTheme(boolean dark,
     public static DesignTheme current() {
         HudConfig cfg = SaviraClient.config;
         String key = cfg.menuDark + "|" + cfg.menuAccent + "|" + (cfg.accent & 0xFFFFFF);
-        if (cached == null || !key.equals(cachedKey)) { cached = build(cfg.menuDark, accent()); cachedKey = key; }
+        if (cached == null || !key.equals(cachedKey)) { cached = build(true, accent()); cachedKey = key; }
         return cached;
     }
 
@@ -46,9 +46,9 @@ public record DesignTheme(boolean dark,
         int acx = oklch(.18f, .03f, h, 1), acd = oklch(l - .15f, c, h, 1), acs = oklch(l, c, h, dark ? .16f : .2f);
         // #0b0c0f ground, rgba(16,17,21,.94) sheet, white at 3 / 7 % for cards and lines, #e9eaec / #9a9da4 text.
         if (dark) return new DesignTheme(true,
-            0xFF0B0C0F, 0xF0101115, 0x08FFFFFF, 0x12FFFFFF,
-            0x12FFFFFF, 0xFFE9EAEC, 0xFF9A9DA4, 0x0FFFFFFF,
-            0x24FFFFFF, 0x8C060709, ac, act, acx, acd, acs);
+            0xFF0B0C0F, 0xD016181E, 0xFF191B21, 0x14FFFFFF,
+            0x14FFFFFF, 0xFFE9EAEC, 0xFF9A9DA4, 0x0FFFFFFF,
+            0x24FFFFFF, 0x40000000, ac, act, acx, acd, acs);
         return new DesignTheme(false,
             oklch(.95f, .006f, 268, 1), oklch(.975f, .004f, 268, .62f), oklch(.99f, .003f, 268, .55f), oklch(.86f, .01f, 268, 1),
             oklch(.92f, .012f, 268, 1), oklch(.22f, .02f, 268, 1), oklch(.47f, .015f, 268, 1), oklch(.945f, .006f, 268, 1),

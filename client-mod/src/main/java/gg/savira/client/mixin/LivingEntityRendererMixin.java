@@ -15,6 +15,8 @@ public abstract class LivingEntityRendererMixin {
     /** Nametag module: vanilla hides your own name; show it in third person (F5). */
     @Inject(method = "hasLabel(Lnet/minecraft/entity/LivingEntity;)Z", at = @At("RETURN"), cancellable = true)
     private void savira$ownNametag(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
+        // No name over the figure in the shop's preview.
+        if (gg.savira.client.SaviraCosmetics.previewing()) { cir.setReturnValue(false); return; }
         HudConfig c = SaviraClient.config;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (cir.getReturnValueZ() || c == null || !c.nametag || !c.nametagF5) return;

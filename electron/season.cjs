@@ -255,6 +255,16 @@ function createSeason({ file, storage = file ? fileStorage(file) : memoryStorage
       await persist();
       return { view: view(), bought: amount };
     },
+    /** Buys a cosmetic from the shop for coins (the price comes from the server's catalog). */
+    async buyCosmetic(id, price) {
+      const cost = count(price);
+      if (data.inventory.cosmetics.includes(id)) throw new Error('Das gehört dir schon.');
+      if (data.coins < cost) throw new Error(`Dir fehlen ${cost - data.coins} Coins.`);
+      data.coins -= cost;
+      data.inventory.cosmetics.push(id);
+      await persist();
+      return { view: view(), bought: id };
+    },
     /** Opens one case (or uses a key if none is left). The item is in the inventory right away. */
     async openCase(id) {
       const def = CASES[id];

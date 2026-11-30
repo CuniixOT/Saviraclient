@@ -24,6 +24,9 @@ public final class SaviraClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         config = HudConfig.load();
+        Paint.init();
+        SaviraCosmetics.init();
+        SaviraTitleOverlay.init();
         KeyBinding menu = menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.savira.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.savira"));
         KeyBinding zoom = zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.savira.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.savira"));
         lightKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.savira.lightlevel", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "category.savira"));
@@ -48,7 +51,7 @@ public final class SaviraClient implements ClientModInitializer {
             }
             LightLevel.tick(client);
             while (menu.wasPressed()) {
-                if (client.currentScreen == null && client.player != null) client.setScreen(new HudScreen());
+                if (client.currentScreen == null && client.player != null) client.setScreen(new SaviraHubScreen());
             }
             boolean want = config.zoom && zoom.isPressed() && client.player != null && client.currentScreen == null;
             zoomActive = want;

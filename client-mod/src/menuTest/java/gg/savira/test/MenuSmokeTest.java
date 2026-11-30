@@ -5,7 +5,7 @@ import gg.savira.client.HudModule;
 import gg.savira.client.HudScreen;
 import gg.savira.client.SaviraClient;
 import gg.savira.client.SaviraHud;
-import gg.savira.client.SaviraTitleScreen;
+import gg.savira.client.SaviraTitleOverlay;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
@@ -57,12 +57,12 @@ public final class MenuSmokeTest implements ClientModInitializer {
     public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (stage == -1) return;
-            if (stage == 0 && (mc.getOverlay() != null || !(mc.currentScreen instanceof TitleScreen || mc.currentScreen instanceof SaviraTitleScreen))) return;
+            if (stage == 0 && (mc.getOverlay() != null || !(mc.currentScreen instanceof TitleScreen))) return;
             if (++ticks % 25 != 0) return;
             try {
                 switch (stage++) {
                     case 0 -> {
-                        check(mc.currentScreen instanceof SaviraTitleScreen, "Savira title screen not shown");
+                        check(mc.currentScreen instanceof TitleScreen, "Title screen not shown");
                         screenshot(mc, "savira-menu-title-idle");
                         // A loud launcher accent: the main menu must follow it, the mod menu must stay mint.
                         SaviraClient.config.accent = 0xE5566B;
@@ -72,16 +72,13 @@ public final class MenuSmokeTest implements ClientModInitializer {
                         // GUI scale 2 on the big test window: room for the news card bottom left.
                         mc.options.getGuiScale().setValue(2);
                         mc.onResolutionChanged();
-                        SaviraTitleScreen title = (SaviraTitleScreen) mc.currentScreen;
-                        int shown = title.newsIndex();
-                        screen = title; title.click("Nächste Neuigkeit");
-                        check(title.newsIndex() == (shown + 1) % 4, "News arrow did not turn the page");
-                        check(title.has("Einzelspieler") && title.has("Mehrspieler") && title.has("Minecraft Realms") && title.has("Screenshots") && title.has("Discord") && title.has("Kisten") && title.has("Mods") && title.has("Optionen") && title.has("Spiel beenden") && title.has("Freunde") && title.has("Sprache"), "Main menu buttons missing");
-                        LoggerFactory.getLogger("SaviraUITest").info("Schnell beitreten: " + title.serverStatus());
+                        int shown = SaviraTitleOverlay.newsIndex();
+                        SaviraTitleOverlay.click("Nächste Neuigkeit");
+                        check(SaviraTitleOverlay.newsIndex() == (shown + 1) % 4, "News card did not turn the page");
+                        check(SaviraTitleOverlay.has("Discord") && SaviraTitleOverlay.has("Nächste Neuigkeit"), "Main menu additions missing");
                     }
                     case 1 -> {
                         screenshot(mc, "savira-menu-title");
-                        LoggerFactory.getLogger("SaviraUITest").info("Schnell beitreten (später): " + ((SaviraTitleScreen) mc.currentScreen).serverStatus());
                         check(gg.savira.client.MenuStyle.launcherAccent() == 0xFFE5566B, "Main menu does not use the launcher accent");
                         check(gg.savira.client.MenuStyle.accent() == 0xFFE5566B, "Mod menu must follow the launcher accent");
                         SaviraClient.config = new HudConfig(); SaviraClient.config.accent = 0xE5566B; screen = new HudScreen(); mc.setScreen(screen);
@@ -150,9 +147,6 @@ public final class MenuSmokeTest implements ClientModInitializer {
                         check(menu().picker() == null, "Escape did not close the colour picker");
                         screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
                         check(menu().page().equals("MODS"), "Escape from the settings did not return to the mods");
-                        // Dark look from the rail, saved.
-                        menu().click("Dunkler Modus");
-                        check(SaviraClient.config.menuDark && HudConfig.load().menuDark, "Dark menu not stored");
                     }
                     case 6 -> {
                         screenshot(mc, "savira-menu-dark");
@@ -212,11 +206,11 @@ public final class MenuSmokeTest implements ClientModInitializer {
                         screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
                         check(h.page().equals("MODS"), "Escape did not leave the HUD editor");
                     }
-                    case 12 -> { menu().click("Cosmetics"); }
+                    case 12 -> { menu().click("Freunde"); }
                     case 13 -> {
                         screenshot(mc, "savira-menu-feature");
                         HudScreen h = menu();
-                        check(h.page().equals("COSMETICS") && h.has("Emote-Rad öffnen"), "Cosmetics page incomplete");
+                        check(h.page().equals("FRIENDS") && h.has("Cosmetics-Shop") && h.has("Zurück"), "Sidebar or friends page incomplete");
                         h.click("Mods");
                     }
                     case 14 -> { menu().rightClick("Icon"); }
@@ -282,7 +276,7 @@ public final class MenuSmokeTest implements ClientModInitializer {
                         screen.close();
                     }
                     case 23 -> {
-                        check(mc.currentScreen instanceof SaviraTitleScreen, "Closing the mod menu returned to the vanilla title screen: " + mc.currentScreen);
+                        check(mc.currentScreen instanceof TitleScreen, "Closing the mod menu did not return to the main menu: " + mc.currentScreen);
                         // Light Level needs a world: start a fresh demo world (no account needed).
                         mc.createIntegratedServerLoader().createAndStart("SaviraLight" + System.currentTimeMillis(), net.minecraft.server.MinecraftServer.DEMO_LEVEL_INFO,
                             net.minecraft.world.gen.GeneratorOptions.DEMO_OPTIONS, net.minecraft.world.gen.WorldPresets::createDemoOptions, mc.currentScreen);
@@ -404,7 +398,49 @@ public final class MenuSmokeTest implements ClientModInitializer {
                         // Winken is 2.4 s long: over by now, and the camera is back in first person.
                         check(gg.savira.client.Emotes.current(mc.player) == null, "Winken did not end");
                         check(mc.options.getPerspective().isFirstPerson(), "Camera not back in first person after the emote");
-                        LoggerFactory.getLogger("SaviraUITest").info("SAVIRA_UI_SMOKE_OK: title, news, background, cape, home, home-drag, hide, new-tag, new-first, toasts, ui-sounds, icon, nametag, modules(14), menu(mods, profiles, settings, accent, dark), settings, background, slider-reset, color-picker, dark-theme, smooth-scroll, text, search, editor, drag, scale, persistence, feature, back-to-title, light-level(world, number, cross, outline, fill, only-spawnable, settings, key), emotes(settings, wheel, picker, slot, play, camera, loop, end)");
+                        // The Shift menu (hub) and the cosmetics shop.
+                        mc.options.hudHidden = false;
+                        mc.setScreen(new gg.savira.client.SaviraHubScreen());
+                    }
+                    case 45 -> {
+                        var hub = (gg.savira.client.SaviraHubScreen) mc.currentScreen;
+                        check(hub.has("Mod-Menü") && hub.has("Cosmetics-Shop") && hub.has("Garderobe") && hub.has("Emotes"), "Hub incomplete");
+                        screenshot(mc, "savira-hub");
+                        hub.click("Cosmetics-Shop");
+                    }
+                    case 46, 47, 51, 52, 53 -> { check(mc.currentScreen instanceof gg.savira.client.SaviraShopScreen, "Shop not open"); }
+                    case 48 -> {
+                        var shop = (gg.savira.client.SaviraShopScreen) mc.currentScreen;
+                        if (gg.savira.client.SaviraCosmetics.loaded()) {
+                            check(shop.has("Engelsflügel anprobieren"), "Angel wings not in the shop");
+                            shop.click("Engelsflügel anprobieren");
+                            shop.click("Cosmetics"); shop.click("Hüte");
+                        }
+                        screenshot(mc, "savira-shop");
+                    }
+                    case 49 -> {
+                        var shop = (gg.savira.client.SaviraShopScreen) mc.currentScreen;
+                        if (shop.has("Taucherhelm anprobieren")) shop.click("Taucherhelm anprobieren");
+                        shop.click("Cosmetics"); shop.viewForTest(0, 0);
+                    }
+                    case 50 -> { screenshot(mc, "savira-shop-front"); ((gg.savira.client.SaviraShopScreen) mc.currentScreen).viewForTest(90, 0); }
+                    case 54 -> { screenshot(mc, "savira-shop-side"); ((gg.savira.client.SaviraShopScreen) mc.currentScreen).viewForTest(180, 0); }
+                    case 55 -> { screenshot(mc, "savira-shop-back"); ((gg.savira.client.SaviraShopScreen) mc.currentScreen).viewForTest(200, -35); }
+                    case 56 -> { screenshot(mc, "savira-shop-above");
+                    }
+                    case 57 -> {
+                        // Wings and hat on the player in the world, from behind.
+                        mc.setScreen(null);
+                        gg.savira.client.SaviraCosmetics.preview(java.util.Map.of("back", "angel_wings", "hat", "diving_helmet"));
+                        mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+                        mc.options.hudHidden = true;
+                    }
+                    case 58 -> { screenshot(mc, "savira-wings-back"); mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT); }
+                    case 59 -> {
+                        screenshot(mc, "savira-wings-front");
+                        gg.savira.client.SaviraCosmetics.preview(null);
+                        mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
+                        LoggerFactory.getLogger("SaviraUITest").info("SAVIRA_UI_SMOKE_OK: title, news, background, cape, home, home-drag, hide, new-tag, new-first, toasts, ui-sounds, icon, nametag, modules(14), menu(mods, profiles, settings, accent, dark), settings, background, slider-reset, color-picker, dark-theme, smooth-scroll, text, search, editor, drag, scale, persistence, feature, back-to-title, light-level(world, number, cross, outline, fill, only-spawnable, settings, key), emotes(settings, wheel, picker, slot, play, camera, loop, end), hub, shop, cosmetics");
                         stage = -1;
                     }
                 }
