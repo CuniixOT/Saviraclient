@@ -57,7 +57,7 @@ public final class HudScreen extends Screen {
     private record Field(Supplier<String> get, Consumer<String> set, String placeholder) {}
     private record Section(String title, List<Row> rows) {}
 
-    private static final int RAIL = 220, GAP = 0, TOP_BAR = 58, ROW_H = 50, PAD_X = 24;
+    private static final int RAIL = 0, GAP = 0, TOP_BAR = 64, FOOT = 56, ROW_H = 40, PAD_X = 22;
     /** Labels and titles in the shop's pixel font, so all in-game windows match. */
     private static final MenuType.Face SILK = MenuType.Face.BLOCK, TITLE = MenuType.Face.BLOCK_BOLD;
     /** The shop's window: 1360 × 760 design pixels at 84 %, glass, square corners, hairlines. */
@@ -89,6 +89,7 @@ public final class HudScreen extends Screen {
     private float slideX, slideW;
     private ColorPicker picker;
     private String saveError = "";
+    private int friendsOnline;
     // HUD editor, in screen (gui) coordinates.
     private HudModule selected, dragging;
     private boolean resizing;
@@ -109,12 +110,17 @@ public final class HudScreen extends Screen {
 
     @Override
     protected void init() {
-        u = Math.max(.2f, Math.min(height / 900f, width / 1600f)) * .74f;
+        u = Math.max(.2f, Math.min(height / 900f, width / 1600f)) * .86f;
         sw = width / u; sh = height / u;
-        ww = Math.min(1360, sw - 40); wh = Math.min(760, sh - 40);
+        ww = Math.min(960, sw - 40); wh = Math.min(680, sh - 40);
         wx = (sw - ww) / 2f; wy = (sh - wh) / 2f;
         mainX = wx + RAIL + GAP; mainW = ww - RAIL - GAP;
         if (lastFrame == 0) SaviraSounds.play(SaviraSounds.Sound.OPEN);
+        if (lastFrame == 0 && SaviraApi.available()) SaviraApi.call("GET", "/v1/friends", null, json -> {
+            int n = 0;
+            for (var f : json.getAsJsonArray("friends")) if (f.getAsJsonObject().get("online").getAsBoolean()) n++;
+            friendsOnline = n;
+        }, e -> { });
     }
 
     private void show(Page next) {
@@ -201,11 +207,12 @@ public final class HudScreen extends Screen {
 
     /** The design's switch: 44x24, the knob sliding right when on. */
     private void toggle(DrawContext c, float x, float y, boolean on, String key, String label, Runnable flip) {
-        DesignTheme t = t();
-        float k = approach("sw:" + key, on ? 1 : 0);
-        box(c, x, y, 44, 24, Paint.lerp(t.track(), t.ac(), k));
-        float kx = x + 3 + 20 * k;
-        box(c, kx, y + 3, 18, 18, Paint.lerp(DesignTheme.KNOB, DesignTheme.INK, k));
+        int ac = MenuStyle.launcherAccent();
+        float bx = x + 44 - 22, by = y + 1;
+        boolean hv = over(bx, by, 22, 22);
+        box(c, bx, by, 22, 22, on ? ac : 0x33000000);
+        frame(c, bx, by, 22, 22, on ? Paint.lerp(ac, 0xFFFFFFFF, .25f) : hv ? 0x80FFFFFF : 0x4DFFFFFF);
+        if (on) icon(c, MenuType.CHECK, bx + 11, by + 11, 14, onAccent(ac));
         hit(x, y, 44, 24, label, flip);
     }
     private static int onAccent(int c) {
@@ -274,8 +281,8 @@ public final class HudScreen extends Screen {
         Paint.round(c, wx, wy, ww, wh, 0, WINDOW, px());
         Paint.outline(c, wx, wy, ww, wh, 0, 0x1AFFFFFF, px());
         renderTopBar(c);
-        renderRail(c);
-        bodyTop = wy + TOP_BAR + 1; bodyBottom = wy + wh - 1;
+        renderFooter(c);
+        bodyTop = wy + TOP_BAR + 1; bodyBottom = wy + wh - FOOT;
         switch (page) {
             case MODS -> { if (profilesTab) renderProfiles(c); else renderMods(c); }
             case DETAIL -> renderDetail(c);
@@ -333,52 +340,96 @@ public final class HudScreen extends Screen {
     // ---------- Top bar ----------
     private void renderTopBar(DrawContext c) {
         DesignTheme t = t();
-        float mid = wy + TOP_BAR / 2f;
+        float mid = wy + TOP_BAR / 2f, right = wx + ww - PAD_X;
         Paint.round(c, wx, wy, ww, TOP_BAR, 0, 0x05FFFFFF, px());
         box(c, wx, wy + TOP_BAR - 1, ww, 1, HAIR);
-        float bx = wx + 12;
-        boolean backHover = over(bx, mid - 19, 38, 38);
-        Paint.round(c, bx, mid - 19, 38, 38, 3, backHover ? 0x1FFFFFFF : 0x0DFFFFFF, px());
-        icon(c, MenuType.CARET_LEFT, bx + 19, mid, 16, 0xFFC9CBD0);
-        hit(bx, mid - 19, 38, 38, "Zurück", () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); client.setScreen(new SaviraHubScreen()); });
-        float x = bx + 38 + 14;
-        MenuType.icon(c, MenuType.LIGHTNING, x + 11, mid, 22, t.act(), true, u);
-        x += 32;
-        MenuType.middle(c, TITLE, "MOD-MENÜ", x, mid, 18, t.tx(), .02f, u);
-        x += MenuType.width(TITLE, "MOD-MENÜ", 18, .02f, u) + 12;
-        String version = ("v" + launcherVersion()).toUpperCase(Locale.ROOT);
-        float vw = width(SILK, version, 9) + 12;
-        box(c, x, mid - 9, vw, 18, t.hi());
-        frame(c, x, mid - 9, vw, 18, t.line());
-        caps(c, version, x + 6, mid, 9, t.mu(), .06f);
+        if (page == Page.MODS) {
+            // MODS | PROFILE as boxes, the chosen one framed in the accent.
+            float x = wx + PAD_X;
+            String[] labels = {"MODS", "PROFILE"};
+            for (int i = 0; i < labels.length; i++) {
+                boolean on = (i == 1) == profilesTab;
+                float w = 26 + MenuType.width(SILK, labels[i], 15, .04f, u);
+                boolean hv = over(x, mid - 18, w, 36);
+                if (on) { box(c, x, mid - 18, w, 36, DesignTheme.alpha(MenuStyle.launcherAccent(), .14f)); frame(c, x, mid - 18, w, 36, MenuStyle.launcherAccent()); }
+                MenuType.middle(c, SILK, labels[i], x + 13, mid, 15, on || hv ? 0xFFFFFFFF : t.mu(), .04f, u);
+                int index = i;
+                hit(x, mid - 18, w, 36, labels[i], () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); pickTab(index); });
+                x += w + 16;
+            }
+            if (!profilesTab) {
+                float sw0 = 210, sx = right - sw0;
+                boolean focused = typing == searchField;
+                box(c, sx, mid - 18, sw0, 36, 0x59000000);
+                frame(c, sx, mid - 18, sw0, 36, focused ? MenuStyle.launcherAccent() : over(sx, mid - 18, sw0, 36) ? t.mu() : HAIR);
+                inputText(c, focused ? buffer : query, "Suchen …", sx + 12, mid, sw0 - 24, focused);
+                hit(sx, mid - 18, sw0, 36, "Mods suchen", () -> focus(searchField));
+                boolean rh = over(sx - 40, mid - 16, 32, 32);
+                icon(c, MenuType.RESET, sx - 24, mid, 18, rh ? 0xFFFFFFFF : t.mu());
+                hit(sx - 40, mid - 16, 32, 32, "Suche leeren", () -> { query = ""; buffer = ""; typing = null; });
+            } else {
+                float addW = buttonWidth(MenuType.PLUS, "PROFIL"), importW = buttonWidth(MenuType.DOWNLOAD, "IMPORT");
+                button(c, right - addW, mid - 18, 36, MenuType.PLUS, "PROFIL", true, "Profil hinzufügen", this::addProfile);
+                button(c, right - addW - 8 - importW, mid - 18, 36, MenuType.DOWNLOAD, "IMPORT", false, "Profil importieren", this::importProfile);
+            }
+            return;
+        }
+        // Other pages: "< TITLE" back to the mods, and the page's buttons on the right.
+        String title = switch (page) {
+            case DETAIL -> editing.title; case SETTINGS -> "Einstellungen"; case FRIENDS -> "Freunde"; case COSMETICS -> "Cosmetics"; default -> "";
+        };
+        float tx = wx + PAD_X;
+        boolean bh = over(tx - 4, mid - 16, 40 + MenuType.width(SILK, title.toUpperCase(Locale.ROOT), 15, .04f, u), 32);
+        icon(c, MenuType.CARET_LEFT, tx + 6, mid, 16, bh ? 0xFFFFFFFF : t.mu());
+        float limit = right - tx - 360;
+        MenuType.middle(c, SILK, MenuType.fit(SILK, title.toUpperCase(Locale.ROOT), 15, limit, u), tx + 22, mid, 15, 0xFFFFFFFF, .04f, u);
+        hit(tx - 4, mid - 16, 40 + Math.min(limit, MenuType.width(SILK, title.toUpperCase(Locale.ROOT), 15, .04f, u)), 32, "< Mods", () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); show(Page.MODS); });
+        if (page == Page.DETAIL) {
+            HudModule m = editing;
+            float resetW = buttonWidth(MenuType.RESET, "STANDARD");
+            button(c, right - resetW, mid - 18, 36, MenuType.RESET, "STANDARD", false, "Zurücksetzen", () -> resetModule(m));
+            String state = m.enabled() ? "AN" : "AUS";
+            float sw0 = buttonWidth((char) 0, "AUS");
+            button(c, right - resetW - 8 - sw0, mid - 18, 36, (char) 0, state, m.enabled(), "Modul an/aus", () -> toggleModule(m));
+            if (m == HudModule.EMOTES) {
+                float ew = buttonWidth(MenuType.HAND_WAVING, "EMOTE-RAD");
+                button(c, right - resetW - 16 - sw0 - ew, mid - 18, 36, MenuType.HAND_WAVING, "EMOTE-RAD", false, "Emote-Rad öffnen", () -> client.setScreen(new EmoteWheelScreen()));
+            }
+        }
+    }
 
-        // Right side: close, profile chip, active modules.
-        float cx = mainX + mainW - 10 - 36;
-        boolean closeHover = over(cx, mid - 18, 36, 36);
-        if (closeHover) box(c, cx, mid - 18, 36, 36, t.hi());
-        icon(c, MenuType.X, cx + 18, mid, 16, closeHover ? t.tx() : t.mu());
-        hit(cx, mid - 18, 36, 36, "Schließen", this::close);
-
-        HudConfig cfg = SaviraClient.config;
-        String name = client.getSession().getUsername(), profile = "PROFIL: " + cfg.profiles().get(cfg.activeProfile).name.toUpperCase(Locale.ROOT);
-        float pw = 4 + 28 + 9 + Math.max(MenuType.width(PIXEL, name, 15, u), width(SILK, profile, 8)) + 12;
-        float px0 = cx - 10 - pw;
-        boolean profileHover = over(px0, mid - 18, pw, 36);
-        box(c, px0, mid - 18, pw, 36, t.card());
-        frame(c, px0, mid - 18, pw, 36, profileHover ? t.mu() : t.line());
-        c.draw();
-        PlayerSkinDrawer.draw(c, client.getSkinProvider().getSkinTextures(client.getGameProfile()), Math.round(px0 + 4), Math.round(mid - 14), 28);
-        MenuType.middle(c, PIXEL, name, px0 + 41, mid - 5, 15, t.tx(), u);
-        caps(c, profile, px0 + 41, mid + 9, 8, t.mu(), .06f);
-        hit(px0, mid - 18, pw, 36, "Profile", () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); show(Page.MODS); profilesTab = true; pageAt = Util.getMeasuringTimeMs(); });
-
-        long active = Arrays.stream(HudModule.values()).filter(HudModule::enabled).count();
-        String count = active + " / " + HudModule.values().length + " AKTIV";
-        float aw = 12 + 7 + 6 + width(SILK, count, 9) + 12, ax = px0 - 10 - aw;
-        box(c, ax, mid - 18, aw, 36, t.card());
-        frame(c, ax, mid - 18, aw, 36, t.line());
-        box(c, ax + 12, mid - 3.5f, 7, 7, DesignTheme.ONLINE);
-        caps(c, count, ax + 25, mid, 9, t.mu(), .06f);
+    // ---------- Bottom bar: the client's areas, friends online ----------
+    private void renderFooter(DrawContext c) {
+        DesignTheme t = t();
+        float y = wy + wh - FOOT, mid = y + FOOT / 2f;
+        box(c, wx, y, ww, 1, HAIR);
+        Paint.round(c, wx, y + 1, ww, FOOT - 1, 0, 0x05FFFFFF, px());
+        record Area(String label, char glyph, Runnable run, boolean active) {}
+        List<Area> areas = List.of(
+            new Area("Mods", MenuType.LIGHTNING, () -> { show(Page.MODS); profilesTab = false; }, page == Page.MODS || page == Page.DETAIL),
+            new Area("Shop", MenuType.SHIRT, () -> client.setScreen(new SaviraShopScreen(SaviraShopScreen.Nav.FEATURED)), false),
+            new Area("Freunde", MenuType.USERS, () -> show(Page.FRIENDS), page == Page.FRIENDS),
+            new Area("Emotes", MenuType.SMILEY, () -> client.setScreen(new EmoteWheelScreen()), false),
+            new Area("HUD-Editor", MenuType.LAYOUT, () -> show(Page.EDITOR), false),
+            new Area("Einstellungen", MenuType.GEAR, () -> show(Page.SETTINGS), page == Page.SETTINGS));
+        float x = wx + 10;
+        for (Area a : areas) {
+            float w = Math.max(58, MenuType.width(SILK, a.label().toUpperCase(Locale.ROOT), 8, .06f, u) + 14);
+            boolean hv = over(x, y + 4, w, FOOT - 8);
+            int ac = MenuStyle.launcherAccent();
+            if (a.active()) Paint.round(c, x, y + 5, w, FOOT - 10, 3, DesignTheme.alpha(ac, .12f), px());
+            else if (hv) Paint.round(c, x, y + 5, w, FOOT - 10, 3, 0x0DFFFFFF, px());
+            int fg = a.active() ? 0xFFFFFFFF : hv ? 0xFFE9EAEC : t.mu();
+            icon(c, a.glyph(), x + w / 2f, mid - 7, 18, a.active() ? ac : fg);
+            MenuType.centered(c, SILK, a.label().toUpperCase(Locale.ROOT), x + w / 2f, mid + 13, 8, fg, .06f, u);
+            // The Emotes area has its own name, so it is not mistaken for the Emotes mod.
+            hit(x, y + 4, w, FOOT - 8, a.label().equals("Emotes") ? "Emote-Rad" : a.label(), () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); a.run().run(); });
+            x += w + 4;
+        }
+        String online = friendsOnline + (friendsOnline == 1 ? " FREUND ONLINE" : " FREUNDE ONLINE");
+        float ow = MenuType.width(SILK, online, 9, .06f, u), ox = wx + ww - PAD_X - ow;
+        box(c, ox - 18, mid - 5, 10, 10, 0xFF5FD38A);
+        MenuType.middle(c, SILK, online, ox, mid, 9, t.mu(), .06f, u);
     }
     private String launcherVersion() {
         String v = SaviraClient.config.launcherVersion;
@@ -389,11 +440,7 @@ public final class HudScreen extends Screen {
     // ---------- Page header ----------
     /** "CLIENT" over a 40 px title; returns the bottom of the title. */
     private float header(DrawContext c, String kicker, String title) {
-        DesignTheme t = t();
-        float y = bodyTop + 22;
-        caps(c, kicker, mainX + PAD_X, y + 6.5f, 11, t.mu(), .08f);
-        MenuType.middle(c, TITLE, title.toUpperCase(Locale.ROOT), mainX + PAD_X, y + 19 + 20, 28, t.tx(), .02f, u);
-        return y + 19 + 40;
+        return bodyTop + 4;
     }
     /** Tabs like "MODS | PROFILE" with the accent line under the chosen one. */
     private void tabs(DrawContext c, float y, String[] labels, int chosen, IntConsumer pick) {
@@ -456,67 +503,51 @@ public final class HudScreen extends Screen {
 
     private void renderMods(DrawContext c) {
         DesignTheme t = t();
-        float k = svIn(c, 0);
-        float bottom = header(c, "CLIENT", "Mods");
-        // Search box, bottom aligned with the title.
-        float sx = mainX + mainW - PAD_X - 240, sy = bottom - 38;
-        boolean focused = typing == searchField;
-        box(c, sx, sy, 240, 38, t.fill());
-        frame(c, sx, sy, 240, 38, focused ? t.ac() : over(sx, sy, 240, 38) ? t.mu() : t.line());
-        icon(c, MenuType.SEARCH, sx + 12 + 7.5f, sy + 19, 15, t.mu());
-        inputText(c, focused ? buffer : query, "Mods suchen…", sx + 35, sy + 19, 240 - 47, focused);
-        hit(sx, sy, 240, 38, "Mods suchen", () -> focus(searchField));
-        tabs(c, bottom + 16, new String[] {"MODS", "PROFILE"}, 0, this::pickTab);
-        svOut(c, k);
-
-        float listTop = bottom + 16 + 36;
+        float listTop = bodyTop;
         List<HudModule> list = visibleModules();
-        float innerW = mainW - 2 * PAD_X;
-        int cols = Math.max(1, (int) ((innerW + 10) / 310));
-        float cardW = (innerW - (cols - 1) * 10) / cols, cardH = 76;
+        float innerW = mainW - 2 * PAD_X, gap = 12;
+        int cols = 2;
+        float cardW = (innerW - gap) / cols, cardH = 96;
         startClip(c, mainX, listTop, mainX + mainW, bodyBottom);
         float y = scrollBody(listTop + 18);
         for (int i = 0; i < list.size(); i++) {
-            float x = mainX + PAD_X + (i % cols) * (cardW + 10), cy = y + (i / cols) * (cardH + 10);
+            float x = mainX + PAD_X + (i % cols) * (cardW + gap), cy = y + (i / cols) * (cardH + gap);
             if (cy + cardH < listTop || cy > bodyBottom) continue;
-            float ki = svIn(c, i + 1);
+            float ki = svIn(c, i);
             moduleCard(c, list.get(i), x, cy, cardW, cardH);
             svOut(c, ki);
         }
-        float end = y + ((list.size() + cols - 1) / cols) * (cardH + 10) + 14;
-        if (list.isEmpty()) MenuType.middle(c, INTER, "Keine Mods für „" + query.strip() + "“ gefunden.", mainX + PAD_X, y + 48 + 7, 14, t.mu(), u);
+        float end = y + ((list.size() + cols - 1) / cols) * (cardH + gap) + 8;
+        if (list.isEmpty()) MenuType.middle(c, INTER, "Keine Mods für „" + query.strip() + "“ gefunden.", mainX + PAD_X, y + 30, 14, t.mu(), u);
         endClip(c);
         endBody(c, listTop, end);
     }
 
+    /** A mod: click switches it on or off, "…" (or right click) opens its settings. */
     private void moduleCard(DrawContext c, HudModule m, float x, float y, float w, float h) {
         DesignTheme t = t();
         boolean on = m.enabled(), hover = over(x, y, w, h);
+        int ac = MenuStyle.launcherAccent();
         float k = approach("card:" + m.name(), on ? 1 : 0);
-        box(c, x, y, w, h, t.card());
-        int edge = Paint.lerp(t.line(), DesignTheme.mix(t.ac(), t.line(), .45f), k);
-        frame(c, x, y, w, h, hover ? t.mu() : edge);
-        // Icon tile.
-        float ix = x + 14, iy = y + (h - 44) / 2f;
-        box(c, ix, iy, 44, 44, Paint.lerp(t.fill(), t.acs(), k));
-        frame(c, ix, iy, 44, 44, t.line());
-        icon(c, glyph(m), ix + 22, iy + 22, 23, Paint.lerp(t.mu(), t.act(), k));
-        // Name, NEU, two lines of description.
-        float tx = ix + 44 + 14, tw = w - (tx - x) - 14 - 44 - 14;
-        float nameW = Math.min(tw - (m.isNew() ? 34 : 0), MenuType.width(PIXEL, m.title, 18, u));
-        MenuType.middle(c, PIXEL, MenuType.fit(PIXEL, m.title, 18, nameW + .5f, u), tx, y + 22, 18, t.tx(), u);
-        if (m.isNew()) {
-            float bx = tx + nameW + 8, bw = width(SILK, "NEU", 8) + 10;
-            box(c, bx, y + 15, bw, 14, t.acs());
-            caps(c, "NEU", bx + 5, y + 22, 8, t.act(), .06f);
-        }
+        box(c, x, y, w, h, Paint.lerp(0xFF1A1C22, DesignTheme.mix(ac, 0xFF1A1C22, .16f), k));
+        frame(c, x, y, w, h, on ? DesignTheme.alpha(ac, .85f) : hover ? 0x40FFFFFF : HAIR);
+        if (m.isNew()) MenuType.middle(c, SILK, "NEU", x + 14, y + 14, 9, 0xFFF2C94C, .06f, u);
+        int fg = on ? 0xFFFFFFFF : 0xFF9A9DA4;
+        icon(c, glyph(m), x + 36, y + h / 2f + 4, 28, on ? Paint.lerp(ac, 0xFFFFFFFF, .3f) : 0xFF7A7D84);
+        float tx = x + 66, tw = w - (tx - x) - 44;
+        MenuType.middle(c, SILK, MenuType.fit(SILK, m.title.toUpperCase(Locale.ROOT), 15, tw, u), tx, y + 34, 15, fg, .04f, u);
         List<String> lines = MenuType.wrap(INTER, m.description, 12.5f, tw, u);
         for (int i = 0; i < Math.min(2, lines.size()); i++) {
             String line = i == 1 && lines.size() > 2 ? MenuType.fit(INTER, lines.get(1) + " " + lines.get(2), 12.5f, tw, u) : lines.get(i);
-            MenuType.middle(c, INTER, line, tx, y + 42 + i * 17, 12.5f, t.mu(), u);
+            MenuType.middle(c, INTER, line, tx, y + 56 + i * 16, 12.5f, on ? 0xFFC9CBD0 : 0xFF7A7D84, u);
         }
-        hit(x, y, w, h, m.title, () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); openModule(m); }, () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); openModule(m); });
-        toggle(c, x + w - 14 - 44, y + (h - 24) / 2f, on, m.name(), m.title + ": An/Aus", () -> toggleModule(m));
+        hit(x, y, w, h, m.title + ": An/Aus", () -> toggleModule(m), () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); openModule(m); });
+        // "…": the settings.
+        float dx = x + w - 34, dy = y + h / 2f - 14;
+        boolean dh = over(dx, dy, 28, 28);
+        if (dh) box(c, dx, dy, 28, 28, 0x1AFFFFFF);
+        MenuType.centered(c, SILK, "...", dx + 14, dy + 13, 12, dh ? 0xFFFFFFFF : t.mu(), .1f, u);
+        hit(dx, dy, 28, 28, m.title, () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); openModule(m); });
     }
 
     // ---------- Profiles ----------
@@ -524,15 +555,8 @@ public final class HudScreen extends Screen {
         DesignTheme t = t();
         List<HudConfig.Profile> profiles = SaviraClient.config.profiles();
         float k = svIn(c, 0);
-        float bottom = header(c, "CLIENT", "Mods");
-        float right = mainX + mainW - PAD_X, by = bottom - 38;
-        float addW = buttonWidth(MenuType.PLUS, "PROFIL"), importW = buttonWidth(MenuType.DOWNLOAD, "IMPORT");
-        button(c, right - addW, by, 38, MenuType.PLUS, "PROFIL", true, "Profil hinzufügen", this::addProfile);
-        button(c, right - addW - 8 - importW, by, 38, MenuType.DOWNLOAD, "IMPORT", false, "Profil importieren", this::importProfile);
-        tabs(c, bottom + 16, new String[] {"MODS", "PROFILE"}, 1, this::pickTab);
         svOut(c, k);
-
-        float listTop = bottom + 16 + 36;
+        float listTop = bodyTop + 4;
         startClip(c, mainX, listTop, mainX + mainW, bodyBottom);
         float y = scrollBody(listTop + 18);
         MenuType.middle(c, INTER, "Speichere verschiedene Mod- und Einstellungs-Setups und wechsle zwischen ihnen.", mainX + PAD_X, y + 8, 13, t.mu(), u);
@@ -644,33 +668,7 @@ public final class HudScreen extends Screen {
     private void renderDetail(DrawContext c) {
         DesignTheme t = t();
         HudModule m = editing;
-        float k = svIn(c, 0);
-        float y = bodyTop + 22;
-        boolean backHover = over(mainX + PAD_X, y - 2, 70, 18);
-        int backColor = backHover ? t.tx() : t.mu();
-        icon(c, MenuType.CARET_LEFT, mainX + PAD_X + 5, y + 6.5f, 11, backColor);
-        caps(c, "MODS", mainX + PAD_X + 16, y + 6.5f, 11, backColor, .08f);
-        hit(mainX + PAD_X, y - 2, 70, 18, "< Mods", () -> { SaviraSounds.play(SaviraSounds.Sound.CLICK); show(Page.MODS); });
-        float titleBottom = y + 19 + 40;
-        // Right: STANDARD, the on/off box, and for emotes the wheel.
-        float right = mainX + mainW - PAD_X, by = titleBottom - 38;
-        float resetW = buttonWidth(MenuType.RESET, "STANDARD");
-        button(c, right - resetW, by, 38, MenuType.RESET, "STANDARD", false, "Zurücksetzen", () -> resetModule(m));
-        String status = m.enabled() ? "AKTIV" : "AUS";
-        float statusW = 14 + width(SILK, "AKTIV", 10) + 10 + 44 + 10, sx = right - resetW - 10 - statusW;
-        box(c, sx, by, statusW, 38, t.card());
-        frame(c, sx, by, statusW, 38, t.line());
-        caps(c, status, sx + 14, by + 19, 10, t.mu(), .06f);
-        toggle(c, sx + statusW - 10 - 44, by + 7, m.enabled(), m.name(), "Modul an/aus", () -> toggleModule(m));
-        float titleW = sx - 16 - (mainX + PAD_X);
-        if (m == HudModule.EMOTES) {
-            float ew = buttonWidth(MenuType.HAND_WAVING, "EMOTE-RAD");
-            button(c, sx - 10 - ew, by, 38, MenuType.HAND_WAVING, "EMOTE-RAD", true, "Emote-Rad öffnen", () -> client.setScreen(new EmoteWheelScreen()));
-            titleW -= ew + 10;
-        }
-        MenuType.middle(c, PIXEL, MenuType.fit(PIXEL, m.title, 40, titleW, u), mainX + PAD_X, y + 19 + 20, 40, t.tx(), u);
-        svOut(c, k);
-
+        float titleBottom = bodyTop;
         float listTop = titleBottom;
         startClip(c, mainX, listTop, mainX + mainW, bodyBottom);
         float cy = scrollBody(listTop + 14);
@@ -803,40 +801,38 @@ public final class HudScreen extends Screen {
 
     /** A section: title, then rows in two columns; toggles take one column, the rest both. */
     private float section(DrawContext c, Section s, float x, float y, float w) {
-        DesignTheme t = t();
-        // Lay the rows out first to know the height.
         List<float[]> places = new ArrayList<>();
-        float rowY = 0, colW = (w - 36 - 8) / 2f;
+        float rowY = 0, colW = (w - 16) / 2f;
         int half = 0;
         for (Row r : s.rows()) {
             float h = r.kind() == Kind.ICONS ? 112 : ROW_H;
             if (r.kind() == Kind.TOGGLE) {
-                places.add(new float[] {half * (colW + 8), rowY, colW, h});
-                if (++half == 2) { half = 0; rowY += h + 8; }
+                places.add(new float[] {half * (colW + 16), rowY, colW, h});
+                if (++half == 2) { half = 0; rowY += h; }
             } else {
-                if (half == 1) { half = 0; rowY += ROW_H + 8; }
-                places.add(new float[] {0, rowY, w - 36, h});
-                rowY += h + 8;
+                if (half == 1) { half = 0; rowY += ROW_H; }
+                places.add(new float[] {0, rowY, w, h});
+                rowY += h;
             }
         }
-        if (half == 1) rowY += ROW_H + 8;
-        float height = 16 + 20 + 12 + Math.max(0, rowY - 8) + 18;
-        box(c, x, y, w, height, t.card());
-        frame(c, x, y, w, height, t.line());
-        MenuType.middle(c, PIXEL, s.title(), x + 18, y + 26, 20, t.tx(), u);
+        if (half == 1) rowY += ROW_H;
+        // "— TITLE ———————"
+        String title = s.title().toUpperCase(Locale.ROOT);
+        float mid = y + 16, tw = MenuType.width(SILK, title, 13, .06f, u);
+        box(c, x, mid, 24, 1, 0x33FFFFFF);
+        MenuType.middle(c, SILK, title, x + 34, mid, 13, 0xFF9A9DA4, .06f, u);
+        box(c, x + 44 + tw, mid, w - 44 - tw, 1, 0x33FFFFFF);
         for (int i = 0; i < s.rows().size(); i++) {
             float[] p = places.get(i);
-            row(c, s.rows().get(i), x + 18 + p[0], y + 48 + p[1], p[2], p[3]);
+            row(c, s.rows().get(i), x + p[0], y + 34 + p[1], p[2], p[3]);
         }
-        return y + height;
+        return y + 34 + rowY + 8;
     }
 
     private void row(DrawContext c, Row r, float x, float y, float w, float h) {
         DesignTheme t = t();
-        box(c, x, y, w, h, t.fill());
-        frame(c, x, y, w, h, t.line());
         if (r.kind() == Kind.ICONS) { iconTiles(c, x, y); return; }
-        float mid = y + h / 2f, right = x + w - 12;
+        float mid = y + h / 2f, right = x + w;
         float control = switch (r.kind()) {
             case SLIDER -> 220 + 14 + 96;
             case ENUM -> 180;
@@ -846,7 +842,7 @@ public final class HudScreen extends Screen {
             case TEXT -> 240;
             default -> 0;
         };
-        MenuType.middle(c, PIXEL, MenuType.fit(PIXEL, r.label(), 16, Math.max(40, w - 24 - control - 14), u), x + 12, mid, 16, t.tx(), u);
+        MenuType.middle(c, SILK, MenuType.fit(SILK, r.label().toUpperCase(Locale.ROOT), 13, Math.max(40, w - 24 - control - 14), u), x, mid, 13, 0xFFC9CBD0, .06f, u);
         switch (r.kind()) {
             case SLIDER -> slider(c, r.label(), (Slider) r.control(), right, mid);
             case ENUM -> cycle(c, r.label(), (Cycle) r.control(), right - 180, mid - 14);
@@ -1405,6 +1401,10 @@ public final class HudScreen extends Screen {
     }
     /** Labels of the controls on screen, in drawing order. */
     public List<String> labels() { return lastHits.stream().map(Hit::label).toList(); }
+    /** Test hook: the Profile tab, as the PROFILE tab in the top bar opens it. */
+    /** Test hook: filter the mods as typing into the search does. */
+    public void search(String q) { query = q; scroll = scrollPos = 0; }
+    public void showProfiles() { show(Page.MODS); pickTab(1); }
     public String page() { return page == Page.MODS && profilesTab ? "PROFILES" : page.name(); }
     public void type(String text) { for (char ch : text.toCharArray()) charTyped(ch, 0); }
     public float scrollMax() { return maxScroll; }

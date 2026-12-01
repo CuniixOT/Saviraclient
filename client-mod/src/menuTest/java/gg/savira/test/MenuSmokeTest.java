@@ -210,7 +210,7 @@ public final class MenuSmokeTest implements ClientModInitializer {
                     case 13 -> {
                         screenshot(mc, "savira-menu-feature");
                         HudScreen h = menu();
-                        check(h.page().equals("FRIENDS") && h.has("Cosmetics-Shop") && h.has("Zurück"), "Sidebar or friends page incomplete");
+                        check(h.page().equals("FRIENDS") && h.has("Shop") && h.has("< Mods"), "Bottom bar or friends page incomplete");
                         h.click("Mods");
                     }
                     case 14 -> { menu().rightClick("Icon"); }
@@ -252,7 +252,7 @@ public final class MenuSmokeTest implements ClientModInitializer {
                         h.click("UI-Sounds"); check(SaviraClient.config.uiSounds, "UI sounds not turned back on");
                         h.click("Animationen"); check(!SaviraClient.config.menuAnimations, "Animations not turned off");
                         h.click("Animationen");
-                        h.click("Profile");
+                        h.showProfiles();
                     }
                     case 21 -> {
                         screenshot(mc, "savira-menu-preferences");
@@ -326,7 +326,7 @@ public final class MenuSmokeTest implements ClientModInitializer {
                         // Settings page of the module, with the toggle key, range, mode and colours.
                         SaviraClient.config.lightOnlySpawnable = false;
                         mc.options.hudHidden = false;
-                        screen = new HudScreen(); mc.setScreen(screen);
+                        screen = new HudScreen(); ((HudScreen) screen).search("Light"); mc.setScreen(screen);
                     }
                     case 32 -> { menu().rightClick("Light Level"); }
                     case 33 -> {
@@ -339,6 +339,7 @@ public final class MenuSmokeTest implements ClientModInitializer {
                     case 34 -> {
                         screenshot(mc, "savira-light-settings");
                         screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                        menu().search("Emotes");
                     }
                     case 35 -> {
                         // The Emotes card opens the emote settings on right click.
