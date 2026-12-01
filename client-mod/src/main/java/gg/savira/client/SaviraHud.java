@@ -22,6 +22,7 @@ public final class SaviraHud {
 
     /** Unscaled size: text modules fit their template, the others keep their fixed layout. */
     public static int[] size(HudModule module) {
+        if (module == HudModule.DIRECTION) return new int[]{Math.clamp(SaviraClient.config.directionWidth, 100, 400), module.height};
         if (!module.textual()) return new int[]{module.width, module.height};
         TextRenderer font = MinecraftClient.getInstance().textRenderer;
         String sample = fill(template(module), Map.of("value", module.sample("value"), "left", module.sample("left"), "right", module.sample("right")));
@@ -168,9 +169,46 @@ public final class SaviraHud {
                 }
                 if (!equipped && !preview) text(c, font, "Keine Rüstung", (module.width - font.getWidth("Keine Rüstung")) / 2, 15, MenuStyle.MUTED, shadow);
             }
+            case DIRECTION -> compass(c, font, mc, size[0], size[1], color, shadow);
             default -> { }
         }
     }
+
+    /**
+     * Richtungs-HUD: the directions around the view, ticks every 15 degrees and the visible
+     * waypoints as coloured squares (held at the edge when they are behind the player).
+     */
+    private static void compass(DrawContext c, TextRenderer font, MinecraftClient mc, int w, int h, int color, boolean shadow) {
+        HudConfig cfg = SaviraClient.config;
+        float heading = mc.player == null ? 0 : net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw() + 180);
+        float half = Math.clamp(cfg.directionFov, 60, 180) / 2f, span = w / 2f - 7;
+        String[] names = {"N", "NO", "O", "SO", "S", "SW", "W", "NW"};
+        for (int deg = 0; deg < 360; deg += 15) {
+            float rel = net.minecraft.util.math.MathHelper.wrapDegrees(deg - heading);
+            if (Math.abs(rel) > half) continue;
+            int x = Math.round(w / 2f + rel / half * span);
+            float fade = cfg.directionFade ? Math.clamp(1.6f - Math.abs(rel) / half * 1.4f, .12f, 1f) : 1f;
+            boolean cardinal = deg % 90 == 0, inter = deg % 45 == 0 && !cardinal;
+            if (cardinal || inter && cfg.directionInter) {
+                String n = names[deg / 45];
+                int col = withAlpha(cardinal ? color : MenuStyle.MUTED, fade);
+                text(c, font, n, x - font.getWidth(n) / 2 + (n.length() == 1 ? 1 : 0), 4, col, shadow);
+            } else if (cfg.directionTicks) c.fill(x, h - 7, x + 1, h - 3, withAlpha(color, fade * .6f));
+        }
+        // The middle, where the player looks.
+        c.fill(w / 2, 0, w / 2 + 1, 3, MenuStyle.accent());
+        c.fill(w / 2, h - 3, w / 2 + 1, h, MenuStyle.accent());
+        if (mc.player == null) return;
+        for (HudConfig.Waypoint wp : Waypoints.shown()) {
+            double dx = wp.x + .5 - mc.player.getX(), dz = wp.z + .5 - mc.player.getZ();
+            float bearing = (float) Math.toDegrees(Math.atan2(dx, -dz));
+            float rel = Math.clamp(net.minecraft.util.math.MathHelper.wrapDegrees(bearing - heading), -half, half);
+            int x = Math.round(w / 2f + rel / half * span);
+            c.fill(x - 3, h - 9, x + 3, h - 3, 0xC0000000);
+            c.fill(x - 2, h - 8, x + 2, h - 4, 0xFF000000 | wp.color);
+        }
+    }
+    private static int withAlpha(int color, float share) { return Math.max(0x10, Math.round((color >>> 24 == 0 ? 255 : color >>> 24) * Math.clamp(share, 0f, 1f))) << 24 | color & 0xFFFFFF; }
 
     private static Map<String, String> values(MinecraftClient mc, HudModule module) {
         return switch (module) {

@@ -17,7 +17,8 @@ public enum HudModule {
     ICON("Icon", "Savira", "Dein Savira-Icon vor dem Namen in Nametag und Tab-Liste.", Items.NETHER_STAR, 0, 0, 0, 0),
     NAMETAG("Nametag", "Gameplay", "Dein Nametag in F5, Textschatten und Hintergrund der Namen.", Items.NAME_TAG, 0, 0, 0, 0),
     LIGHT_LEVEL("Light Level", "Welt", "Zeigt die Lichtstufe der Blöcke um dich herum, damit du Mob-Spawns erkennst und verhinderst.", Items.TORCH, 0, 0, 0, 0),
-    EMOTES("Emotes", "Savira", "Emote-Rad, Tasten, Sounds und Kamera für deine Emotes.", Items.NOTE_BLOCK, 0, 0, 0, 0);
+    EMOTES("Emotes", "Savira", "Emote-Rad, Tasten, Sounds und Kamera für deine Emotes.", Items.NOTE_BLOCK, 0, 0, 0, 0),
+    DIRECTION("Richtungs-HUD", "Welt", "Kompassleiste mit deiner Blickrichtung und deinen Wegpunkten.", Items.RECOVERY_COMPASS, .5f, .01f, 200, 22);
 
     public final String title, category, description;
     public final Item icon;
@@ -56,6 +57,7 @@ public enum HudModule {
     /** Release date of each module; the newest ones are listed first and tagged "NEU". */
     public java.time.LocalDate released() {
         return switch (this) {
+            case DIRECTION -> java.time.LocalDate.of(2026, 12, 1);
             case EMOTES -> java.time.LocalDate.of(2026, 10, 27);
             case LIGHT_LEVEL -> java.time.LocalDate.of(2026, 10, 26);
             case NAMETAG -> java.time.LocalDate.of(2026, 10, 13);
@@ -71,7 +73,7 @@ public enum HudModule {
             case FPS -> c.fps; case CPS -> c.cps; case KEYSTROKES -> c.keystrokes;
             case PING -> c.ping; case COORDINATES -> c.coordinates; case ARMOR -> c.armor;
             case POTIONS -> c.potions; case SPRINT -> c.sprint; case ZOOM -> c.zoom;
-            case RAM -> c.ram; case ICON -> c.icon; case NAMETAG -> c.nametag; case LIGHT_LEVEL -> c.lightLevel; case EMOTES -> c.emotes;
+            case RAM -> c.ram; case ICON -> c.icon; case NAMETAG -> c.nametag; case LIGHT_LEVEL -> c.lightLevel; case EMOTES -> c.emotes; case DIRECTION -> c.direction;
         };
     }
     public void toggle() {
@@ -81,7 +83,7 @@ public enum HudModule {
             case KEYSTROKES -> c.keystrokes = !c.keystrokes; case PING -> c.ping = !c.ping;
             case COORDINATES -> c.coordinates = !c.coordinates; case ARMOR -> c.armor = !c.armor;
             case POTIONS -> c.potions = !c.potions; case SPRINT -> c.sprint = !c.sprint;
-            case ZOOM -> c.zoom = !c.zoom; case RAM -> c.ram = !c.ram; case ICON -> c.icon = !c.icon; case NAMETAG -> c.nametag = !c.nametag; case LIGHT_LEVEL -> c.lightLevel = !c.lightLevel; case EMOTES -> c.emotes = !c.emotes;
+            case ZOOM -> c.zoom = !c.zoom; case RAM -> c.ram = !c.ram; case ICON -> c.icon = !c.icon; case NAMETAG -> c.nametag = !c.nametag; case LIGHT_LEVEL -> c.lightLevel = !c.lightLevel; case EMOTES -> c.emotes = !c.emotes; case DIRECTION -> c.direction = !c.direction;
         }
     }
 }

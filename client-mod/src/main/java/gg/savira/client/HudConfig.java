@@ -126,6 +126,23 @@ public final class HudConfig {
     public String launcherVersion = "";
     /** Savira Coins and unopened cases (with keys) from the launcher, for the main menu. */
     public int coins, caseCount;
+    /** Richtungs-HUD: compass bar width (px) and field of view (degrees), intercardinals, ticks, faded edges. */
+    public boolean direction = false;
+    public int directionWidth = 200, directionFov = 120;
+    public boolean directionInter = true, directionTicks = true, directionFade = true;
+    /** Waypoints, each in the world (server or singleplayer save) and dimension where it was set. */
+    public java.util.List<Waypoint> waypoints = new ArrayList<>();
+
+    public static final class Waypoint {
+        public String name = "Wegpunkt", world = "", dimension = "minecraft:overworld";
+        public int x, y, z, color = 0xF2C94C;
+        public boolean visible = true;
+    }
+    public java.util.List<Waypoint> waypoints() {
+        if (waypoints == null) waypoints = new ArrayList<>();
+        waypoints.removeIf(w -> w == null);
+        return waypoints;
+    }
     public Map<String, Placement> layout = new HashMap<>();
     /** Per-module look: background style, colours, corners and text template. */
     public Map<String, Style> styles = new HashMap<>();

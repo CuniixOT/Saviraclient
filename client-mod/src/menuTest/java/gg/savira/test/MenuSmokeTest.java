@@ -24,6 +24,7 @@ public final class MenuSmokeTest implements ClientModInitializer {
         screen.children().stream().filter(w -> w instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getMessage().getString().startsWith(text))
             .map(w -> (net.minecraft.client.gui.widget.ButtonWidget) w).findFirst().orElseThrow(() -> new IllegalStateException("Widget missing: " + text)).onPress();
     }
+    private int waypointStep;
     private HudScreen menu() { return (HudScreen) screen; }
     /**
      * A stone platform high up (open sky: unlit blocks spawn at night), a torch in the middle and a closed
@@ -88,13 +89,15 @@ public final class MenuSmokeTest implements ClientModInitializer {
                         screenshot(mc, "savira-menu-modules");
                         HudScreen h = menu();
                         check(h.page().equals("MODS"), "Menu did not open on the mods: " + h.page());
-                        check(HudModule.values().length == 14, "Module count");
+                        check(HudModule.values().length == 15, "Module count");
                         // Holds on any day: a module is new for NEW_FOR_DAYS after its release, the oldest ones never.
                         check(java.util.Arrays.stream(HudModule.values()).allMatch(m -> m.isNew() == !java.time.LocalDate.now().isAfter(m.released().plusDays(HudModule.NEW_FOR_DAYS))) && !HudModule.FPS.isNew(), "NEU tag does not follow the release date");
                         // New modules come first in the grid.
                         java.util.List<String> titles = java.util.Arrays.stream(HudModule.values()).map(m -> m.title).toList();
                         String first = h.labels().stream().filter(titles::contains).findFirst().orElse("");
-                        check(!HudModule.EMOTES.isNew() || first.equals("Emotes"), "Newest module not on top: " + first);
+                        check(!HudModule.DIRECTION.isNew() || first.equals("Richtungs-HUD"), "Newest module not on top: " + first);
+                        check(h.has("Savira+") && h.has("Galerie") && h.has("Cosmetics") && h.has("Emote-Rad") && h.has("HUD-Editor") && h.has("Einstellungen"), "Side bar incomplete: " + h.labels());
+                        check(h.has("Mods") && h.has("Profile") && h.has("Wegpunkte") && h.has("Neu laden") && h.has("Nächstes Profil") && h.has("Freunde online"), "Head or foot incomplete: " + h.labels());
                         // The switch on a card turns the module off and on, with a notification.
                         h.click("FPS-Anzeige: An/Aus"); check(!HudModule.FPS.enabled(), "Module toggle failed");
                         check(gg.savira.client.SaviraToasts.any(), "No notification after toggling a module");
@@ -210,8 +213,8 @@ public final class MenuSmokeTest implements ClientModInitializer {
                     case 13 -> {
                         screenshot(mc, "savira-menu-feature");
                         HudScreen h = menu();
-                        check(h.page().equals("FRIENDS") && h.has("Shop") && h.has("< Mods"), "Bottom bar or friends page incomplete");
-                        h.click("Mods");
+                        check(h.page().equals("FRIENDS") && h.has("Cosmetics") && h.has("< Mods"), "Side bar or friends page incomplete");
+                        h.click("< Mods");
                     }
                     case 14 -> { menu().rightClick("Icon"); }
                     case 15 -> {
@@ -339,9 +342,29 @@ public final class MenuSmokeTest implements ClientModInitializer {
                     case 34 -> {
                         screenshot(mc, "savira-light-settings");
                         screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
-                        menu().search("Emotes");
+                        menu().showWaypoints();
                     }
                     case 35 -> {
+                        // Wegpunkte: set one at the player, it turns the compass on; hide and show it again.
+                        if (waypointStep == 0) {
+                            check(menu().page().equals("WAYPOINTS"), "Waypoints tab did not open");
+                            SaviraClient.config.waypoints().clear(); SaviraClient.config.direction = false;
+                            menu().click("Wegpunkt setzen");
+                            check(SaviraClient.config.waypoints().size() == 1 && SaviraClient.config.direction, "Waypoint not set or compass not turned on");
+                            check(gg.savira.client.Waypoints.shown().size() == 1, "Waypoint not shown in this world");
+                            waypointStep = 1; stage--; return;
+                        }
+                        if (waypointStep == 1) {
+                            screenshot(mc, "savira-menu-waypoints");
+                            HudScreen h = menu();
+                            String name = SaviraClient.config.waypoints().get(0).name;
+                            h.click("Sichtbar: " + name);
+                            check(gg.savira.client.Waypoints.shown().isEmpty() && !HudConfig.load().waypoints().get(0).visible, "Hiding the waypoint failed");
+                            h.click("Sichtbar: " + name);
+                            h.click("Mods");
+                            menu().search("Emotes");
+                            waypointStep = 2; stage--; return;
+                        }
                         // The Emotes card opens the emote settings on right click.
                         check(menu().has("Emotes: An/Aus"), "Emotes module card missing");
                         menu().rightClick("Emotes");

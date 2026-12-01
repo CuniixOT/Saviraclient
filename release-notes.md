@@ -1,5 +1,7 @@
 # Release-Notizen
 
-Jede Zeile, die mit "- Neues Mod-Menü: Mods in zwei Spalten, Klick schaltet an oder aus, „…“ öffnet die Einstellungen
-- Leiste unten mit Mods, Shop, Freunde, Emotes, HUD-Editor und Einstellungen, dazu wie viele Freunde online sind
-- Einstellungen der Mods übersichtlicher: Abschnitte mit Überschriften, kleine Häkchen statt Schalter
+Jede Zeile, die mit "- Mod-Menü im neuen Design: Seitenleiste mit Galerie, Cosmetics, Freunden, Emotes, HUD-Editor und Einstellungen
+- Profile direkt oben im Mod-Menü wechseln, Profile umbenennen, kopieren und exportieren
+- Neu: Wegpunkte setzen, einfärben, ausblenden und umbenennen, gespeichert pro Welt und Server
+- Neu: Richtungs-HUD, eine Kompassleiste mit deiner Blickrichtung und deinen Wegpunkten
+- Freunde-Seite im Spiel zeigt, wer online ist und wo gerade gespielt wird
